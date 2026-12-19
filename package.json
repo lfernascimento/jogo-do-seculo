@@ -1,0 +1,15 @@
+{
+  "name": "jogo-do-seculo",
+  "private": true,
+  "description": "Ferramentas que geram e verificam os puzzles e as lições do Jogo do Século",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "puzzles": "node tools/merge_puzzles.js",
+    "licoes": "node tools/build_lessons.js",
+    "verificar": "node tools/verify_puzzles.js && node tools/verify_lessons.js"
+  },
+  "dependencies": {
+    "chess.js": "1.4.0",
+    "stockfish": "19.0.2"
+  }
+}

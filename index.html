@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jogo do Século</title>
+<meta name="claude:search" content="Jogo do Século: aplicativo para aprender xadrez com uma trilha guiada: lição curta, puzzles de xeque-mate e partida contra bichos brasileiros de níveis diferentes, com um professor jabuti que explica cada lance e revisa a partida. Visual em pílulas, branco-leite, azul-céu e cereja, com tabuleiro de torneio verde e creme. Parecido com um Duolingo de xadrez para crianças.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lib/chessground.base.css">
+<link rel="stylesheet" href="lib/chessground.cburnett.css">
+<style>
+:root{color-scheme:light dark;--leite:light-dark(#FBF8F3,#121A23);--papel:light-dark(#FFFFFF,#1A2430);--ceu:light-dark(#DCE8F3,#24364A);--ceu2:light-dark(#CFE0EE,#2C4258);--azul:light-dark(#7FA6C8,#8FB4D6);--tinta:light-dark(#2F4A63,#E9EFF5);--suave:light-dark(#647A8E,#A7B8C9);--rosa:light-dark(#F7E1E3,#432A31);--cereja:light-dark(#B8243A,#E25A6E);--verde:light-dark(#4E7A3E,#9CC88C);--verdeF:light-dark(#EAF2E3,#22321E);--ouro:light-dark(#FCF1DC,#3A3020);--linha:light-dark(#E6ECF2,#2A3847)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--leite);color:var(--tinta);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600;line-height:1.08;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+.pill{border-radius:999px;min-height:44px;padding:10px 20px;font-weight:800;background:var(--ceu);display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s,background .2s}
+.pill:active{transform:scale(.97)}
+.pill.cereja{background:var(--cereja);color:#fff}.pill.tinta{background:var(--tinta);color:var(--leite)}
+.pill.contorno{background:transparent;box-shadow:inset 0 0 0 1.5px var(--linha)}
+.pill.grande{min-height:56px;font-size:18px;padding:14px 30px}
+.pill[aria-pressed=true]{background:var(--tinta);color:var(--leite)}
+.sub{color:var(--suave);margin:0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{max-width:1180px;margin:0 auto;padding:12px 16px 110px}
+.barra{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.eu-pill{display:flex;align-items:center;gap:8px;background:var(--papel);border-radius:999px;padding:3px 16px 3px 3px;box-shadow:0 0 0 1.5px var(--linha);min-height:48px;font-weight:800}
+.av{border-radius:50%;background:var(--ceu);display:grid;place-items:center;overflow:hidden;flex:none}
+.eu-pill .av{width:42px;height:42px}
+.estrelas{margin-inline-start:auto;background:var(--ouro);border-radius:999px;padding:8px 16px;font-weight:800;color:light-dark(#8A5A12,#F2C46B)}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:4px;background:var(--papel);border-radius:999px;padding:6px;box-shadow:0 0 0 1.5px var(--linha),0 10px 30px rgba(47,74,99,.12)}
+.nav a{display:flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;text-decoration:none;color:var(--suave);font-weight:800;min-height:48px}
+.nav a[aria-current=page]{background:var(--tinta);color:var(--leite)}
+.nav svg{width:22px;height:22px;flex:none}
+@media(max-width:560px){.nav a{padding:10px 14px}.nav a span{display:none}.nav a[aria-current=page] span{display:inline}}
+body.foco .nav,body.foco .barra,body.sem-barra .barra,body.sem-barra .nav{display:none}
+</style>
+<div class="app">
+<header class="barra" id="barra">
+  <button class="eu-pill" id="eu-pill" aria-label="Trocar de jogador"></button>
+  <span class="estrelas" id="estrelas">★ 0</span>
+</header>
+
+<style>
+.quem{min-height:78vh;display:grid;place-content:center;gap:22px;text-align:center}
+.quem h1{font-size:clamp(34px,6vw,52px)}
+.marca{margin:0 0 -10px;font-family:Fredoka,Nunito,sans-serif;font-weight:600;font-size:18px;color:var(--cereja)}
+.perfis{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.perfil{display:flex;align-items:center;gap:12px;background:var(--papel);border-radius:999px;padding:6px 28px 6px 6px;box-shadow:0 0 0 1.5px var(--linha);font-family:Fredoka,Nunito,sans-serif;font-size:22px;font-weight:600;min-height:72px}
+.perfil .av{width:60px;height:60px}
+.perfil:hover{box-shadow:0 0 0 3px var(--cereja)}
+.novo{background:var(--papel);border-radius:32px;padding:22px;box-shadow:0 0 0 1.5px var(--linha);display:grid;gap:14px;width:min(520px,100%);margin:0 auto;text-align:start}
+.novo input{font:inherit;font-size:18px;padding:12px 22px;border-radius:999px;border:1.5px solid var(--linha);background:var(--leite);color:var(--tinta);min-height:52px}
+.avs{display:flex;flex-wrap:wrap;gap:8px}
+.avs button{width:64px;height:64px;border-radius:50%;background:var(--ceu);display:grid;place-items:center;overflow:hidden}
+.avs button[aria-pressed=true]{box-shadow:0 0 0 3px var(--cereja)}
+</style>
+<section id="v-quem" class="quem" aria-label="Quem vai jogar" hidden>
+  <div id="quem-jabuti" style="display:grid;place-items:center"></div>
+  <p class="marca">Jogo do Século</p>
+  <h1>Quem vai jogar?</h1>
+  <div class="perfis" id="perfis"></div>
+  <div><button class="pill contorno" id="abrir-novo">+ Novo jogador</button></div>
+  <div class="novo" id="novo" hidden>
+    <h3 style="font-size:20px">Novo jogador</h3>
+    <input id="novo-nome" placeholder="Nome" maxlength="20" aria-label="Nome do novo jogador">
+    <div><p class="sub" style="margin-bottom:8px">Escolha o seu bicho</p><div class="avs" id="novo-av"></div></div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="pill cereja" id="criar">Criar</button><span id="novo-erro" style="color:var(--cereja);font-size:14px;font-weight:700"></span></div>
+  </div>
+</section>
+
+<style>
+.heroi{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;background:var(--ceu);border-radius:40px;padding:22px 28px;margin:6px 0 10px}
+@media(max-width:620px){.heroi{grid-template-columns:minmax(0,1fr);text-align:center;justify-items:center;padding:20px}}
+.heroi h1{font-size:clamp(30px,5vw,44px);margin:4px 0 10px}
+.heroi .ola{font-weight:800;color:var(--suave)}
+.passos3{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+@media(max-width:620px){.passos3{justify-content:center}}
+.passo{border-radius:999px;padding:7px 14px;font-weight:800;font-size:14px;background:var(--papel);color:var(--suave);display:inline-flex;gap:6px;align-items:center}
+.passo.feito{background:var(--verdeF);color:var(--verde)}
+.passo.agora{background:var(--tinta);color:var(--leite)}
+.trilha{position:relative;display:grid;gap:14px;max-width:640px;margin:0 auto}
+.trilha::before{content:"";position:absolute;inset-block:30px;inset-inline-start:37px;border-inline-start:3px dashed var(--ceu2)}
+.etapa{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;text-align:start;background:var(--papel);border-radius:999px;padding:6px 20px 6px 6px;box-shadow:0 0 0 1.5px var(--linha);min-height:76px}
+.etapa .n{width:64px;height:64px;border-radius:50%;background:var(--ceu);display:grid;place-items:center;font-family:Fredoka,Nunito,sans-serif;font-weight:600;font-size:22px}
+.etapa.ok .n{background:var(--verde);color:var(--leite)}
+.etapa.atual{box-shadow:0 0 0 3px var(--cereja)}
+.etapa.atual .n{background:var(--cereja);color:#fff}
+.etapa.trancada{opacity:.6}
+.etapa h3{font-size:19px}.etapa small{color:var(--suave);font-weight:700;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.etapa .st{font-size:13px;font-weight:800;color:var(--suave)}
+.secao{font-size:22px;margin:30px 0 14px;text-align:center}
+.extra{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+</style>
+<section id="v-trilha" aria-label="Trilha" hidden>
+  <div class="heroi" id="heroi"></div>
+  <div class="extra" id="heroi-extra"></div>
+  <h2 class="secao">A trilha do Mestre Jabuti</h2>
+  <div class="trilha" id="trilha"></div>
+</section>
+
+<style>
+.bichos{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px}
+.bicho{flex:0 0 190px;scroll-snap-align:start;background:var(--papel);border-radius:36px;padding:12px 12px 16px;box-shadow:0 0 0 1.5px var(--linha);display:grid;gap:4px;text-align:center;justify-items:center}
+.bicho .arte{width:100%;height:132px;border-radius:999px;background:var(--ceu);display:grid;place-items:center;margin-bottom:6px}
+.bicho h3{font-size:21px}.bicho small{color:var(--suave);font-weight:700}
+.bicho[aria-pressed=true]{box-shadow:0 0 0 3px var(--cereja)}
+.bicho .placar{font-size:13px;color:var(--suave)}
+.grupo{margin:18px 0}
+.grupo h3{font-size:18px;margin-bottom:10px}
+.segmento{display:inline-flex;background:var(--papel);border-radius:999px;padding:5px;box-shadow:0 0 0 1.5px var(--linha);gap:4px;flex-wrap:wrap}
+.segmento .pill{background:transparent;min-height:42px}
+.segmento .pill[aria-pressed=true]{background:var(--tinta);color:var(--leite)}
+.toggles{display:flex;flex-wrap:wrap;gap:8px}
+.toggle{border-radius:999px;padding:10px 18px 10px 12px;background:var(--papel);box-shadow:0 0 0 1.5px var(--linha);font-weight:700;display:inline-flex;gap:10px;align-items:center;min-height:48px}
+.toggle i{width:40px;height:24px;border-radius:999px;background:var(--linha);position:relative;transition:background .2s;flex:none}
+.toggle i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
+.toggle[aria-pressed=true] i{background:var(--verde)}.toggle[aria-pressed=true] i::after{transform:translateX(16px)}
+.titulo{font-size:clamp(30px,5vw,44px);margin:10px 0 4px}
+</style>
+<section id="v-jogar" aria-label="Jogar" hidden>
+  <h1 class="titulo">Partida livre</h1>
+  <p class="sub">Escolha um bicho. O ideal é ganhar mais ou menos metade das vezes.</p>
+  <div class="grupo"><div class="bichos" id="lista-bichos"></div></div>
+  <div class="grupo"><h3>Suas peças</h3><div class="segmento" id="cores"><button class="pill" data-cor="w" aria-pressed="true">Brancas</button><button class="pill" data-cor="b" aria-pressed="false">Pretas</button><button class="pill" data-cor="?" aria-pressed="false">Sortear</button></div></div>
+  <div class="grupo"><h3>Ajuda do Mestre Jabuti</h3><div class="toggles">
+    <button class="toggle" id="op-radar" aria-pressed="true"><i></i>Radar de mate</button>
+    <button class="toggle" id="op-comenta" aria-pressed="true"><i></i>Comentar meus lances</button>
+    <button class="toggle" id="op-voltar" aria-pressed="true"><i></i>Poder voltar lance</button>
+  </div></div>
+  <button class="pill cereja grande" id="comecar">Começar partida</button>
+</section>
+
+<style>
+.treinos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;margin-top:14px}
+.treino{background:var(--papel);border-radius:36px;padding:22px;box-shadow:0 0 0 1.5px var(--linha);display:grid;gap:12px;align-content:start}
+.treino h2{font-size:26px}
+.linhas{display:grid;gap:8px}
+.linha{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:start;background:var(--leite);border-radius:999px;padding:5px 16px 5px 5px;min-height:54px}
+.linha .n{width:44px;height:44px;border-radius:50%;background:var(--ceu);display:grid;place-items:center;font-weight:800}
+.linha.feita .n{background:var(--verde);color:var(--leite)}
+.linha small{color:var(--suave);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+<section id="v-treinar" aria-label="Treinar" hidden>
+  <h1 class="titulo">Treino livre</h1>
+  <p class="sub">Puzzles e lições fora da trilha, na ordem que você quiser.</p>
+  <div class="treinos">
+    <div class="treino"><h2>Puzzles de mate</h2><p class="sub" id="pz-resumo"></p><div class="chips" id="pz-chips"></div></div>
+    <div class="treino"><h2>Lições</h2><div class="linhas" id="lista-licoes"></div></div>
+  </div>
+</section>
+
+<style>
+.painel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:14px}
+.caixa{background:var(--papel);border-radius:32px;padding:20px;box-shadow:0 0 0 1.5px var(--linha)}
+.caixa h3{font-size:19px;margin-bottom:12px}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.nums div{background:var(--leite);border-radius:24px;padding:12px 16px}
+.nums b{display:block;font-family:Fredoka,Nunito,sans-serif;font-weight:600;font-size:28px}
+.nums small{color:var(--suave);font-weight:700}
+.barrinha{height:12px;border-radius:999px;background:var(--linha);overflow:hidden}.barrinha i{display:block;height:100%;border-radius:999px;background:var(--verde)}
+.tema{display:grid;gap:4px;margin-bottom:10px}.tema div:first-child{display:flex;justify-content:space-between;font-weight:700;font-size:14px}
+.vsl{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;margin-bottom:8px}
+.vsl .av{width:44px;height:44px}
+</style>
+<section id="v-eu" aria-label="Progresso" hidden>
+  <h1 class="titulo" id="eu-titulo">Progresso</h1>
+  <p class="sub">Estrelas nunca se perdem. Cada padrão mostra o acerto nos últimos 12 puzzles.</p>
+  <div class="painel" id="painel"></div>
+  <div class="caixa" style="margin-top:14px" id="instalar" hidden>
+    <h3>Usar como app no computador</h3>
+    <p class="sub" style="margin-bottom:12px">Abre numa janela própria, com ícone.</p>
+    <button class="pill cereja" id="bt-instalar">Instalar</button>
+  </div>
+  <p class="sub" style="margin-top:20px;font-size:13px;text-align:center">Motor: Stockfish (GPL-3.0) · Tabuleiro: chessground do Lichess (GPL-3.0) · Regras: chess.js</p>
+</section>
+
+<style>
+.sessao{display:grid;gap:14px}
+.topo-s{display:flex;align-items:center;gap:12px}
+.fechar{width:48px;height:48px;border-radius:50%;background:var(--papel);box-shadow:0 0 0 1.5px var(--linha);display:grid;place-items:center;flex:none}
+.prog{flex:1;height:16px;border-radius:999px;background:var(--linha);overflow:hidden}
+.prog i{display:block;height:100%;border-radius:999px;background:var(--cereja);transition:width .4s}
+.topo-s .rot{font-weight:800;color:var(--suave);white-space:nowrap}
+.mesa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:22px;align-items:start}
+@media(max-width:920px){.mesa{grid-template-columns:minmax(0,1fr)}}
+.lado-tab{display:grid;gap:10px;width:min(100%,calc(100vh - 290px));max-width:640px;justify-self:center}
+@media(max-width:920px){.lado-tab{width:100%;max-width:560px}}
+.faixa{display:flex;align-items:center;gap:10px;background:var(--papel);border-radius:999px;padding:4px 18px 4px 4px;box-shadow:0 0 0 1.5px var(--linha);min-height:52px}
+.faixa .av{width:44px;height:44px}
+.faixa b{font-family:Fredoka,Nunito,sans-serif;font-weight:600;font-size:18px}
+.faixa .st{margin-inline-start:auto;font-size:14px;font-weight:700;color:var(--suave);text-align:end}
+.pensando i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--suave);margin:0 2px;animation:pulo 1s infinite}
+.pensando i:nth-child(2){animation-delay:.15s}.pensando i:nth-child(3){animation-delay:.3s}
+@keyframes pulo{0%,100%{opacity:.3}50%{opacity:1}}
+.tab{width:100%;aspect-ratio:1;border-radius:20px;overflow:hidden;box-shadow:0 0 0 6px var(--papel),0 0 0 7.5px var(--linha)}
+cg-board{background-color:#EEEED2;background-image:conic-gradient(#769656 90deg,transparent 90deg 180deg,#769656 180deg 270deg,transparent 270deg);background-size:25% 25%}
+cg-board square.last-move{background-color:rgba(246,214,90,.55)}
+cg-board square.selected{background-color:rgba(246,214,90,.75)}
+cg-board square.move-dest{background:radial-gradient(rgba(20,40,20,.28) 19%,rgba(0,0,0,0) 20%)}
+cg-board square.oc.move-dest{background:radial-gradient(transparent 0%,transparent 79%,rgba(20,40,20,.3) 80%)}
+cg-board square.move-dest:hover{background:rgba(246,214,90,.45)}
+cg-board square.check{background:radial-gradient(ellipse at center,rgba(226,40,60,.9) 0%,rgba(226,40,60,.5) 30%,rgba(226,40,60,0) 70%)}
+.cg-wrap coords{font-family:Nunito,system-ui,sans-serif;font-weight:800;font-size:11px}
+.cg-wrap coords coord:nth-child(odd){color:#EEEED2}.cg-wrap coords coord:nth-child(even){color:#769656}
+.coach{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;background:var(--papel);border-radius:36px;padding:10px 20px 10px 10px;box-shadow:0 0 0 1.5px var(--linha);transition:background .25s}
+.coach .fala b{font-family:Fredoka,Nunito,sans-serif;font-weight:600;font-size:19px;display:block;margin-bottom:2px}
+.coach.bom{background:var(--verdeF)}.coach.ruim{background:var(--rosa)}.coach.alerta{background:var(--ouro)}
+.acoes{display:flex;flex-wrap:wrap;gap:8px}
+.lado-info{display:grid;gap:12px}
+.lances{display:flex;flex-wrap:wrap;gap:6px;max-height:132px;overflow:auto}
+.lances span{background:var(--leite);border-radius:999px;padding:3px 10px;font-size:14px;font-weight:700}
+.lances button{background:var(--leite);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700;min-height:32px}
+.lances .mau{background:var(--rosa)}.lances .otimo{background:var(--verdeF)}.lances .aqui{box-shadow:0 0 0 2px var(--tinta)}
+.texto-licao{font-size:18px;line-height:1.6;background:var(--papel);border-radius:32px;padding:18px 22px;box-shadow:0 0 0 1.5px var(--linha)}
+.texto-licao h2{font-size:24px;margin-bottom:8px}
+.folha{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--papel);border-radius:36px 36px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(47,74,99,.18);transform:translateY(115%);transition:transform .32s cubic-bezier(.2,.8,.2,1),background .2s}
+.folha.aberta{transform:none}
+.folha .dentro{max-width:760px;margin:0 auto;display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.folha .dentro>div:last-child{display:grid;gap:14px}
+.folha h2{font-size:26px}
+.folha.bom{background:var(--verdeF)}.folha.ruim{background:var(--rosa)}.folha.alerta{background:var(--ouro)}
+@media(max-width:560px){.folha .acoes .pill{white-space:nowrap;font-size:16px;padding-inline:16px}.folha .acoes .pill:first-child{flex-basis:100%}.folha .dentro{grid-template-columns:minmax(0,1fr)}.folha #folha-av{display:none}.folha .acoes .pill{flex:1}}
+</style>
+<section id="v-sessao" class="sessao" aria-label="Sessão" hidden>
+  <div class="topo-s">
+    <button class="fechar" id="s-fechar" aria-label="Sair"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="prog"><i id="s-prog" style="width:0%"></i></div>
+    <span class="rot" id="s-rot"></span>
+  </div>
+  <div class="mesa">
+    <div class="lado-tab">
+      <div class="faixa" id="faixa-cima" hidden></div>
+      <div class="tab" id="tab"></div>
+      <div class="faixa" id="faixa-baixo" hidden></div>
+    </div>
+    <div class="lado-info">
+      <div class="texto-licao" id="s-licao" hidden></div>
+      <div class="coach" id="coach"><div id="coach-av"></div><div class="fala" id="coach-fala"></div></div>
+      <div class="acoes" id="s-acoes"></div>
+      <div class="caixa" id="s-lances-box" hidden style="padding:14px 16px"><div class="lances" id="s-lances"></div></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<div class="folha" id="folha" role="dialog" aria-live="polite"><div class="dentro"><div id="folha-av"></div><div><div><h2 id="folha-titulo"></h2><p id="folha-texto" style="margin:6px 0 0"></p></div><div class="acoes" id="folha-acoes"></div></div></div></div>
+
+<nav class="nav" aria-label="Seções">
+  <a href="#trilha" data-v="trilha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 000-6H9a3 3 0 010-6h6.5"/></svg><span>Trilha</span></a>
+  <a href="#jogar" data-v="jogar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20h8M9 16h6l1 4H8zM12 3v3M10.5 4.5h3M9 16c0-4-2-5-2-7a5 5 0 0110 0c0 2-2 3-2 7"/></svg><span>Jogar</span></a>
+  <a href="#treinar" data-v="treinar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h4a2 2 0 104 0h4v4a2 2 0 100 4v4H4z"/></svg><span>Treinar</span></a>
+  <a href="#eu" data-v="eu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Progresso</span></a>
+</nav>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
