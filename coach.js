@@ -1,20 +1,24 @@
 import { Chess } from "./lib/chess.js";
 import { nota } from "./motor.js";
+import { t, LANG } from "./i18n.js";
 
 export const VALOR = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-export const NOME = { p: "peão", n: "cavalo", b: "bispo", r: "torre", q: "dama", k: "rei" };
+const NOME_PT = { p: "peão", n: "cavalo", b: "bispo", r: "torre", q: "dama", k: "rei" };
+const NOME_EN = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
+export const nomePeca = p => (LANG === "en" ? NOME_EN : NOME_PT)[p];
 const ARTIGO = { p: "o", n: "o", b: "o", r: "a", q: "a", k: "o" };
 const SEU = { p: "seu", n: "seu", b: "seu", r: "sua", q: "sua", k: "seu" };
 
-export const nomeCom = (t, artigo = true) => (artigo ? ARTIGO[t] + " " : "") + NOME[t];
+export const nomeCom = (p, artigo = true) => (artigo ? (LANG === "en" ? "the" : ARTIGO[p]) + " " : "") + nomePeca(p);
+const seu = p => (LANG === "en" ? "your" : SEU[p]);
 const maiusc = s => s[0].toUpperCase() + s.slice(1);
 
 export function descrever(lance) {
-  if (lance.san.startsWith("O-O-O")) return "roque grande";
-  if (lance.san.startsWith("O-O")) return "roque pequeno";
-  let s = `${maiusc(NOME[lance.piece])} de ${lance.from} para ${lance.to}`;
-  if (lance.captured) s += `, capturando ${nomeCom(lance.captured)}`;
-  if (lance.promotion) s += `, virando ${NOME[lance.promotion]}`;
+  if (lance.san.startsWith("O-O-O")) return t("roque grande");
+  if (lance.san.startsWith("O-O")) return t("roque pequeno");
+  let s = t("{Peca} de {de} para {para}", { Peca: maiusc(nomePeca(lance.piece)), de: lance.from, para: lance.to });
+  if (lance.captured) s += t(", capturando {peca}", { peca: nomeCom(lance.captured) });
+  if (lance.promotion) s += t(", virando {peca}", { peca: nomePeca(lance.promotion) });
   return s;
 }
 
@@ -68,22 +72,22 @@ function julgar({ fenAntes, lance, antes, depois }) {
   const melhor = melhorAntes ? uciParaLance(fenAntes, melhorAntes.lance) : null;
   const setaMelhor = melhor ? [[melhor.from, melhor.to, "green"]] : [];
 
-  if (jogo.isCheckmate()) return { tipo: "mate", titulo: "Xeque-mate!", texto: "O rei não pode fugir, ninguém pode bloquear e ninguém pode capturar a peça que dá xeque. Fim de jogo!" };
+  if (jogo.isCheckmate()) return { tipo: "mate", titulo: t("Xeque-mate!"), texto: t("O rei não pode fugir, ninguém pode bloquear e ninguém pode capturar a peça que dá xeque. Fim de jogo!") };
 
   const adv = depois.linhas[0];
   const resposta = adv ? uciParaLance(lance.after, adv.lance) : null;
 
   if (melhorAntes?.mate > 0 && !(adv?.mate < 0)) {
     return {
-      tipo: "grave", titulo: `Tinha xeque-mate em ${melhorAntes.mate}!`,
-      texto: `${melhor ? descrever(melhor) : "Outro lance"} levava ao mate. Dica para a próxima: antes de jogar, olhe todos os xeques que você pode dar. O mate quase sempre começa com um xeque.`,
+      tipo: "grave", titulo: t("Tinha xeque-mate em {n}!", { n: melhorAntes.mate }),
+      texto: t("{lance} levava ao mate. Dica para a próxima: antes de jogar, olhe todos os xeques que você pode dar. O mate quase sempre começa com um xeque.", { lance: melhor ? descrever(melhor) : t("Outro lance") }),
       setas: setaMelhor
     };
   }
   if (adv?.mate > 0 && !(melhorAntes?.mate < 0)) {
     return {
-      tipo: "grave", titulo: "Cuidado: agora o adversário tem mate!",
-      texto: `Depois desse lance, o adversário consegue dar xeque-mate em ${adv.mate}${resposta ? `, começando com ${descrever(resposta).toLowerCase()}` : ""}. Antes de jogar, pergunte: "o que o meu adversário quer fazer agora?"`,
+      tipo: "grave", titulo: t("Cuidado: agora o adversário tem mate!"),
+      texto: t(resposta ? "Depois desse lance, o adversário consegue dar xeque-mate em {n}, começando com {lance}. Antes de jogar, pergunte: \"o que o meu adversário quer fazer agora?\"" : "Depois desse lance, o adversário consegue dar xeque-mate em {n}. Antes de jogar, pergunte: \"o que o meu adversário quer fazer agora?\"", { n: adv.mate, lance: resposta ? descrever(resposta).toLowerCase() : "" }),
       setas: resposta ? [[resposta.from, resposta.to, "red"]] : []
     };
   }
@@ -92,39 +96,39 @@ function julgar({ fenAntes, lance, antes, depois }) {
     let porque = "";
     const minhas = penduradas(jogo, cor);
     if (resposta?.captured) {
-      porque = `Agora o adversário pode jogar ${descrever(resposta).toLowerCase()}.`;
+      porque = t("Agora o adversário pode jogar {lance}.", { lance: descrever(resposta).toLowerCase() });
       const g = garfo(new Chess(resposta.after), resposta);
-      if (g) porque = `O adversário pode fazer um garfo: ${nomeCom(resposta.piece)} em ${resposta.to} ataca ${g.map(c => nomeCom(c.type)).join(" e ")} ao mesmo tempo.`;
+      if (g) porque = t("O adversário pode fazer um garfo: {peca} em {casa} ataca {alvos} ao mesmo tempo.", { peca: nomeCom(resposta.piece), casa: resposta.to, alvos: g.map(c => nomeCom(c.type)).join(t(" e ")) });
     } else if (resposta) {
       const g = garfo(new Chess(resposta.after), resposta);
-      if (g) porque = `O adversário pode fazer um garfo com ${nomeCom(resposta.piece)} em ${resposta.to}, atacando ${g.map(c => nomeCom(c.type)).join(" e ")} ao mesmo tempo.`;
-      else if (minhas.length) porque = `${maiusc(SEU[minhas[0].tipo])} ${NOME[minhas[0].tipo]} em ${minhas[0].casa} ficou sem proteção suficiente.`;
-      else porque = `O adversário ganha vantagem com ${descrever(resposta).toLowerCase()}.`;
+      if (g) porque = t("O adversário pode fazer um garfo com {peca} em {casa}, atacando {alvos} ao mesmo tempo.", { peca: nomeCom(resposta.piece), casa: resposta.to, alvos: g.map(c => nomeCom(c.type)).join(t(" e ")) });
+      else if (minhas.length) porque = t("{Seu} {peca} em {casa} ficou sem proteção suficiente.", { Seu: maiusc(seu(minhas[0].tipo)), peca: nomePeca(minhas[0].tipo), casa: minhas[0].casa });
+      else porque = t("O adversário ganha vantagem com {lance}.", { lance: descrever(resposta).toLowerCase() });
     }
     return {
-      tipo: "erro", titulo: "Esse lance perde material",
-      texto: `${porque} ${melhor ? `Melhor era ${descrever(melhor).toLowerCase()}.` : ""}`.trim(),
+      tipo: "erro", titulo: t("Esse lance perde material"),
+      texto: `${porque} ${melhor ? t("Melhor era {lance}.", { lance: descrever(melhor).toLowerCase() }) : ""}`.trim(),
       setas: [...(resposta ? [[resposta.from, resposta.to, "red"]] : []), ...setaMelhor]
     };
   }
   if (perda >= 90) {
-    return { tipo: "impreciso", titulo: "Dava para fazer melhor", texto: melhor ? `${descrever(melhor)} era mais forte. ${dicaGeral(fenAntes, melhor)}` : "", setas: setaMelhor };
+    return { tipo: "impreciso", titulo: t("Dava para fazer melhor"), texto: melhor ? `${t("{lance} era mais forte.", { lance: descrever(melhor) })} ${dicaGeral(fenAntes, melhor)}`.trim() : "", setas: setaMelhor };
   }
 
-  const elogio = foiOMelhor ? "Esse era o melhor lance!" : "Bom lance.";
+  const elogio = foiOMelhor ? t("Esse era o melhor lance!") : t("Bom lance.");
   let extra = "";
-  if (lance.captured) extra = ` Você ganhou ${nomeCom(lance.captured)}.`;
-  else if (lance.san.startsWith("O-O")) extra = " O roque protege o rei e traz a torre para o jogo.";
-  else if (lance.san.includes("+")) extra = " Xeque! Agora o adversário é obrigado a responder.";
+  if (lance.captured) extra = t("Você ganhou {peca}.", { peca: nomeCom(lance.captured) });
+  else if (lance.san.startsWith("O-O")) extra = t("O roque protege o rei e traz a torre para o jogo.");
+  else if (lance.san.includes("+")) extra = t("Xeque! Agora o adversário é obrigado a responder.");
   return { tipo: foiOMelhor ? "otimo" : "bom", titulo: elogio, texto: extra.trim() };
 }
 
 function dicaGeral(fen, lance) {
-  if (lance.captured) return `Ele captura ${nomeCom(lance.captured)}.`;
-  if (lance.san.includes("+")) return "Ele dá xeque e obriga o adversário a responder.";
-  if (lance.san.startsWith("O-O")) return "Fazer o roque deixa o rei seguro.";
-  if (["n", "b"].includes(lance.piece) && "18".includes(lance.from[1])) return "Ele desenvolve uma peça que ainda estava parada.";
-  if ("de".includes(lance.to[0]) && "45".includes(lance.to[1])) return "Ele ajuda a controlar o centro.";
+  if (lance.captured) return t("Ele captura {peca}.", { peca: nomeCom(lance.captured) });
+  if (lance.san.includes("+")) return t("Ele dá xeque e obriga o adversário a responder.");
+  if (lance.san.startsWith("O-O")) return t("Fazer o roque deixa o rei seguro.");
+  if (["n", "b"].includes(lance.piece) && "18".includes(lance.from[1])) return t("Ele desenvolve uma peça que ainda estava parada.");
+  if ("de".includes(lance.to[0]) && "45".includes(lance.to[1])) return t("Ele ajuda a controlar o centro.");
   return "";
 }
 

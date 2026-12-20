@@ -2,15 +2,19 @@ import { Chessground } from "./lib/chessground/chessground.js";
 import { Chess } from "./lib/chess.js";
 import { criarMotor } from "./motor.js";
 import { BICHOS, lanceDoBicho } from "./bot.js";
-import { julgarLance, mensagemRadar, descrever, uciParaLance, nomeCom } from "./coach.js";
+import { julgarLance, mensagemRadar, descrever, uciParaLance, nomeCom, nomePeca } from "./coach.js";
 import { bicho } from "./bichos.js";
+import { t, LANG, setLang, aplicarHTML } from "./i18n.js";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const espera = ms => new Promise(ok => setTimeout(ok, ms));
 const DIA = 86400000;
 const ART = { preguica: "a", capivara: "a", tatu: "o", tamandua: "o", arara: "a", onca: "a" };
-const pt = san => san.replace(/[KQRBN]/g, c => ({ K: "R", Q: "D", R: "T", B: "B", N: "C" })[c]);
+const pt = san => (LANG === "en" ? san : san.replace(/[KQRBN]/g, c => ({ K: "R", Q: "D", R: "T", B: "B", N: "C" })[c]));
+const nomeB = id => t(bichoDe(id).nome);
+const oBicho = id => (LANG === "en" ? "the " + nomeB(id) : `${ART[id]} ${nomeB(id)}`);
+const doBicho = id => (LANG === "en" ? "The " + nomeB(id) + "'s" : `d${ART[id]} ${nomeB(id)}`);
 const bichoDe = id => BICHOS.find(b => b.id === id) || BICHOS[0];
 
 // ---------- A trilha ----------
@@ -89,13 +93,14 @@ async function ligarBanco() {
 let PUZZLES = [], LICOES = [];
 async function carregarJSON(nome) { try { const r = await fetch(nome); return r.ok ? await r.json() : []; } catch { return []; } }
 async function carregarConteudo() {
-  [PUZZLES, LICOES] = await Promise.all([carregarJSON("content/puzzles.json"), carregarJSON("content/lessons.json")]);
+  [PUZZLES, LICOES] = await Promise.all([carregarJSON("content/puzzles.json"), carregarLicoes()]);
   const base = { 1: 400, 2: 800, 3: 1200 };
   for (const m of [1, 2, 3]) {
     const g = PUZZLES.filter(p => p.mate === m);
     g.forEach((p, i) => (p.nota = base[m] + Math.round((400 * i) / Math.max(1, g.length))));
   }
 }
+async function carregarLicoes() { return carregarJSON(LANG === "en" ? "content/lessons.en.json" : "content/lessons.json"); }
 const licoesDa = e => e.licoes.map(i => LICOES[i]).filter(Boolean);
 
 // ---------- Tabuleiro (um só, dentro da sessão) ----------
@@ -191,7 +196,7 @@ function fecharSessao() {
 }
 $("s-fechar").onclick = () => {
   if (partida && !partida.fim && !rev?.ativa) {
-    folha({ tom: "alerta", humor: "pensa", titulo: "Sair da partida?", texto: "A partida fica guardada e você pode continuar depois.", botoes: [{ rotulo: "Continuar jogando", classe: "tinta" }, { rotulo: "Sair", classe: "contorno", acao: fecharSessao }] });
+    folha({ tom: "alerta", humor: "pensa", titulo: t("Sair da partida?"), texto: t("A partida fica guardada e você pode continuar depois."), botoes: [{ rotulo: t("Continuar jogando"), classe: "tinta" }, { rotulo: t("Sair"), classe: "contorno", acao: fecharSessao }] });
   } else fecharSessao();
 };
 
@@ -209,6 +214,7 @@ function rota() {
   document.querySelectorAll(".nav a").forEach(a => (a.dataset.v === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   desenharBarra();
   ({ quem: abrirQuem, trilha: abrirTrilha, jogar: abrirJogar, treinar: abrirTreinar, eu: abrirEu })[v]();
+  requestAnimationFrame(() => scrollTo(0, 0));
 }
 addEventListener("hashchange", rota);
 
@@ -232,13 +238,13 @@ function abrirQuem() {
   }));
   if (!dados.perfis.length) $("novo").hidden = false;
   $("abrir-novo").hidden = !dados.perfis.length || !$("novo").hidden;
-  $("novo-av").innerHTML = BICHOS.map(b => `<button data-id="${b.id}" aria-pressed="${b.id === avNovo}" aria-label="${b.nome}">${bicho(b.id, "normal", 60)}</button>`).join("");
+  $("novo-av").innerHTML = BICHOS.map(b => `<button data-id="${b.id}" aria-pressed="${b.id === avNovo}" aria-label="${esc(t(b.nome))}">${bicho(b.id, "normal", 60)}</button>`).join("");
   $("novo-av").querySelectorAll("button").forEach(b => (b.onclick = () => { avNovo = b.dataset.id; abrirQuem(); }));
 }
 $("abrir-novo").onclick = () => { $("novo").hidden = false; $("abrir-novo").hidden = true; $("novo-nome").focus(); };
 $("criar").onclick = () => {
   const nome = $("novo-nome").value.trim();
-  if (!nome) { $("novo-erro").textContent = "Escreva um nome primeiro."; return; }
+  if (!nome) { $("novo-erro").textContent = t("Escreva um nome primeiro."); return; }
   const p = perfilNovo(nome, avNovo);
   dados.perfis.push(p); dados.atual = p.id; escolheuNestaVisita = true; partida = null;
   $("novo-nome").value = ""; $("novo").hidden = true;
@@ -256,9 +262,9 @@ const devidos = p => Object.entries(p.pz.revisar).filter(([, r]) => r.quando <= 
 
 function proximoPasso(p, e) {
   const s = est(p, e);
-  if (licoesDa(e).length && !s.lic) return { tipo: "licao", rotulo: "Lição" };
-  if (!s.pz) return { tipo: "pz", rotulo: "Puzzles" };
-  if (!s.partida) return { tipo: "partida", rotulo: "Partida" };
+  if (licoesDa(e).length && !s.lic) return { tipo: "licao", rotulo: t("Lição") };
+  if (!s.pz) return { tipo: "pz", rotulo: t("Puzzles") };
+  if (!s.partida) return { tipo: "partida", rotulo: t("Partida") };
   return null;
 }
 
@@ -269,28 +275,28 @@ function abrirTrilha() {
   const pendente = partida && !partida.fim;
   const rev = devidos(p);
   const passos = [
-    licoesDa(e).length ? { t: "licao", r: "Lição", f: s.lic } : null,
-    { t: "pz", r: s.pzMelhor ? `Puzzles · ${s.pzMelhor}` : "Puzzles", f: s.pz },
-    { t: "partida", r: `Partida com ${ART[e.partida]} ${bichoDe(e.partida).nome}`, f: s.partida }
+    licoesDa(e).length ? { t: "licao", r: t("Lição"), f: s.lic } : null,
+    { t: "pz", r: s.pzMelhor ? `${t("Puzzles")} · ${s.pzMelhor}` : t("Puzzles"), f: s.pz },
+    { t: "partida", r: t("Partida com {bicho}", { bicho: oBicho(e.partida) }), f: s.partida }
   ].filter(Boolean);
   const revisaoPrimeiro = rev.length >= 3;
-  const texto = pendente ? "Continuar a partida" : revisaoPrimeiro ? `Primeiro, revisão rápida (${Math.min(rev.length, 6)})` : prox ? `Continuar · ${prox.rotulo.toLowerCase()}` : "Jogar de novo";
+  const texto = pendente ? t("Continuar a partida") : revisaoPrimeiro ? t("Primeiro, revisão rápida ({n})", { n: Math.min(rev.length, 6) }) : prox ? `${t("Continuar")} · ${prox.rotulo.toLowerCase()}` : t("Jogar de novo");
   $("heroi").innerHTML = `<div>${bicho("jabuti", "feliz", 140)}</div>
-    <div><span class="ola">Oi, ${esc(p.nome)}! Etapa ${i + 1} de ${ETAPAS.length}</span>
-    <h1>${esc(e.titulo)}</h1>
+    <div><span class="ola">${esc(t("Oi, {nome}! Etapa {i} de {n}", { nome: p.nome, i: i + 1, n: ETAPAS.length }))}</span>
+    <h1>${esc(t(e.titulo))}</h1>
     <div class="passos3">${passos.map(x => `<span class="passo ${x.f ? "feito" : prox?.tipo === x.t ? "agora" : ""}">${x.f ? "✓ " : ""}${esc(x.r)}</span>`).join("")}</div>
     <button class="pill cereja grande" id="continuar">${esc(texto)}</button></div>`;
   $("continuar").onclick = () => {
     if (pendente) return entrarNaPartida();
-    if (revisaoPrimeiro) return rodadaPuzzles({ lista: rev.slice(0, 6), rotulo: "Revisão rápida", revisao: true });
+    if (revisaoPrimeiro) return rodadaPuzzles({ lista: rev.slice(0, 6), rotulo: t("Revisão rápida"), revisao: true });
     iniciarPasso(e, prox?.tipo || "partida");
   };
-  $("heroi-extra").innerHTML = rev.length && !revisaoPrimeiro ? `<button class="pill contorno" id="rev-hoje">Revisar ${rev.length} ${rev.length > 1 ? "puzzles" : "puzzle"} de outros dias</button>` : "";
-  if ($("rev-hoje")) $("rev-hoje").onclick = () => rodadaPuzzles({ lista: rev.slice(0, 6), rotulo: "Revisão rápida", revisao: true });
+  $("heroi-extra").innerHTML = rev.length && !revisaoPrimeiro ? `<button class="pill contorno" id="rev-hoje">${esc(t(rev.length > 1 ? "Revisar {n} puzzles de outros dias" : "Revisar 1 puzzle de outro dia", { n: rev.length }))}</button>` : "";
+  if ($("rev-hoje")) $("rev-hoje").onclick = () => rodadaPuzzles({ lista: rev.slice(0, 6), rotulo: t("Revisão rápida"), revisao: true });
   $("trilha").innerHTML = ETAPAS.map((x, k) => {
     const ok = etapaOk(p, x), lib = liberada(p, x), atual = x === e && !ok;
     return `<button class="etapa ${ok ? "ok" : ""} ${atual ? "atual" : ""} ${!lib ? "trancada" : ""}" data-i="${k}">
-      <span class="n">${ok ? "✓" : k + 1}</span><span><h3>${esc(x.titulo)}</h3><small>${esc(x.desc)}</small></span><span class="st">${ok ? "Feita" : atual ? "Agora" : lib ? "" : "Depois"}</span></button>`;
+      <span class="n">${ok ? "✓" : k + 1}</span><span><h3>${esc(t(x.titulo))}</h3><small>${esc(t(x.desc))}</small></span><span class="st">${ok ? t("Feita") : atual ? t("Agora") : lib ? "" : t("Depois")}</span></button>`;
   }).join("");
   $("trilha").querySelectorAll(".etapa").forEach(b => (b.onclick = () => abrirEtapa(ETAPAS[+b.dataset.i])));
 }
@@ -298,15 +304,15 @@ function abrirTrilha() {
 function abrirEtapa(e) {
   const p = eu(), s = est(p, e);
   if (!liberada(p, e)) {
-    return folha({ tom: "alerta", humor: "pensa", titulo: e.titulo, texto: "Essa etapa abre quando você terminar a anterior. Se já sabe esse assunto, faça o teste: com 80% de acerto ela fica concluída.",
-      botoes: [{ rotulo: "Fazer o teste", classe: "tinta", acao: () => iniciarPasso(e, "teste") }, { rotulo: "Agora não", classe: "contorno" }] });
+    return folha({ tom: "alerta", humor: "pensa", titulo: t(e.titulo), texto: t("Essa etapa abre quando você terminar a anterior. Se já sabe esse assunto, faça o teste: com 80% de acerto ela fica concluída."),
+      botoes: [{ rotulo: t("Fazer o teste"), classe: "tinta", acao: () => iniciarPasso(e, "teste") }, { rotulo: t("Agora não"), classe: "contorno" }] });
   }
   const bs = [];
-  if (licoesDa(e).length) bs.push({ rotulo: `${s.lic ? "✓ " : ""}Lição`, classe: s.lic ? "" : "tinta", acao: () => iniciarPasso(e, "licao") });
-  bs.push({ rotulo: `${s.pz ? "✓ " : ""}Puzzles`, classe: !s.pz && (s.lic || !licoesDa(e).length) ? "tinta" : "", acao: () => iniciarPasso(e, "pz") });
-  bs.push({ rotulo: `${s.partida ? "✓ " : ""}Partida`, acao: () => iniciarPasso(e, "partida") });
-  if (!etapaOk(p, e) && !s.pz) bs.push({ rotulo: "Já sei: fazer o teste", classe: "contorno", acao: () => iniciarPasso(e, "teste") });
-  folha({ humor: "normal", titulo: e.titulo, texto: e.desc, botoes: bs });
+  if (licoesDa(e).length) bs.push({ rotulo: `${s.lic ? "✓ " : ""}${t("Lição")}`, classe: s.lic ? "" : "tinta", acao: () => iniciarPasso(e, "licao") });
+  bs.push({ rotulo: `${s.pz ? "✓ " : ""}${t("Puzzles")}`, classe: !s.pz && (s.lic || !licoesDa(e).length) ? "tinta" : "", acao: () => iniciarPasso(e, "pz") });
+  bs.push({ rotulo: `${s.partida ? "✓ " : ""}${t("Partida")}`, acao: () => iniciarPasso(e, "partida") });
+  if (!etapaOk(p, e) && !s.pz) bs.push({ rotulo: t("Já sei: fazer o teste"), classe: "contorno", acao: () => iniciarPasso(e, "teste") });
+  folha({ humor: "normal", titulo: t(e.titulo), texto: t(e.desc), botoes: bs });
 }
 
 function voltarTrilha() { location.hash = "#trilha"; rota(); }
@@ -320,12 +326,12 @@ function iniciarPasso(e, tipo) {
     return rodarLicao(l, () => {
       if (!ls.every(x => p.licoes[x.id])) return iniciarPasso(e, "licao");
       s.lic = true; salvar(p); rota();
-      folha({ humor: "feliz", tom: "bom", titulo: "Agora é praticar.", texto: "Puzzles desse assunto. Com 80% de acerto, a etapa avança.", botoes: [{ rotulo: "Ir para os puzzles", classe: "cereja", acao: () => iniciarPasso(e, "pz") }, { rotulo: "Depois", classe: "contorno", acao: voltarTrilha }] });
+      folha({ humor: "feliz", tom: "bom", titulo: t("Agora é praticar."), texto: t("Puzzles desse assunto. Com 80% de acerto, a etapa avança."), botoes: [{ rotulo: t("Ir para os puzzles"), classe: "cereja", acao: () => iniciarPasso(e, "pz") }, { rotulo: t("Depois"), classe: "contorno", acao: voltarTrilha }] });
     });
   }
   if (tipo === "pz" || tipo === "teste") {
     return rodadaPuzzles({
-      filtro: e.pz, n: 12, rotulo: tipo === "teste" ? `Teste · ${e.titulo}` : e.titulo,
+      filtro: e.pz, n: 12, rotulo: tipo === "teste" ? `${t("Teste")} · ${t(e.titulo)}` : t(e.titulo),
       aoTerminar: (acertos, total) => {
         const taxa = acertos / total;
         s.pzMelhor = `${Math.max(acertos, +(s.pzMelhor || "0/0").split("/")[0])}/${total}`;
@@ -334,12 +340,12 @@ function iniciarPasso(e, tipo) {
         if (taxa >= 0.8) {
           const prox = proximoPasso(p, e);
           const jogar = prox?.tipo === "partida" && tipo !== "teste";
-          return folha({ tom: "bom", humor: "feliz", titulo: `${acertos} de ${total}. Dominado!`, texto: tipo === "teste" ? "Você passou no teste. A próxima etapa está aberta." : jogar ? `Agora use isso numa partida contra ${ART[e.partida]} ${bichoDe(e.partida).nome}.` : "Muito bem.",
-            botoes: jogar ? [{ rotulo: "Jogar a partida", classe: "cereja", acao: () => iniciarPasso(e, "partida") }, { rotulo: "Depois", classe: "contorno", acao: voltarTrilha }] : [{ rotulo: "Voltar à trilha", classe: "cereja", acao: voltarTrilha }] });
+          return folha({ tom: "bom", humor: "feliz", titulo: t("{a} de {n}. Dominado!", { a: acertos, n: total }), texto: tipo === "teste" ? t("Você passou no teste. A próxima etapa está aberta.") : jogar ? t("Agora use isso numa partida contra {bicho}.", { bicho: oBicho(e.partida) }) : t("Muito bem."),
+            botoes: jogar ? [{ rotulo: t("Jogar a partida"), classe: "cereja", acao: () => iniciarPasso(e, "partida") }, { rotulo: t("Depois"), classe: "contorno", acao: voltarTrilha }] : [{ rotulo: t("Voltar à trilha"), classe: "cereja", acao: voltarTrilha }] });
         }
         const pouco = taxa < 0.6 && licoesDa(e).length;
-        folha({ tom: pouco ? "alerta" : "", humor: "normal", titulo: `${acertos} de ${total}.`, texto: pouco ? "Esse padrão ainda está escondido para você. Rever a lição ajuda muito, e depois tentamos de novo." : "Quase lá! Precisa de 80% (10 de 12). Os que você errou voltam para treino.",
-          botoes: [{ rotulo: "Tentar outra rodada", classe: "cereja", acao: () => iniciarPasso(e, tipo) }, ...(pouco ? [{ rotulo: "Rever a lição", acao: () => iniciarPasso(e, "licao") }] : []), { rotulo: "Voltar", classe: "contorno", acao: voltarTrilha }] });
+        folha({ tom: pouco ? "alerta" : "", humor: "normal", titulo: t("{a} de {n}.", { a: acertos, n: total }), texto: pouco ? t("Esse padrão ainda está escondido para você. Rever a lição ajuda muito, e depois tentamos de novo.") : t("Quase lá! Precisa de 80% (10 de 12). Os que você errou voltam para treino."),
+          botoes: [{ rotulo: t("Tentar outra rodada"), classe: "cereja", acao: () => iniciarPasso(e, tipo) }, ...(pouco ? [{ rotulo: t("Rever a lição"), acao: () => iniciarPasso(e, "licao") }] : []), { rotulo: t("Voltar"), classe: "contorno", acao: voltarTrilha }] });
       }
     });
   }
@@ -369,7 +375,7 @@ function montarRodada(p, filtro, n) {
 function rodadaPuzzles({ filtro, lista, n = 12, rotulo, revisao = false, aoTerminar }) {
   const p = eu();
   const itens = lista || montarRodada(p, filtro, n);
-  if (!itens.length) return folha({ tom: "alerta", humor: "pensa", titulo: "Sem puzzles por aqui.", texto: "Não encontrei puzzles para esse assunto.", botoes: [{ rotulo: "Voltar", classe: "tinta" }] });
+  if (!itens.length) return folha({ tom: "alerta", humor: "pensa", titulo: t("Sem puzzles por aqui."), texto: t("Não encontrei puzzles para esse assunto."), botoes: [{ rotulo: t("Voltar"), classe: "tinta" }] });
   const voltarA = location.hash;
   const r = { i: 0, acertos: 0 };
   abrirSessao({ rotulo, progresso: 0 });
@@ -379,16 +385,16 @@ function rodadaPuzzles({ filtro, lista, n = 12, rotulo, revisao = false, aoTermi
     if (r.i >= itens.length) {
       sairDaSessao(); rota();
       if (aoTerminar) return aoTerminar(r.acertos, itens.length);
-      return folha({ tom: "bom", humor: "feliz", titulo: `${r.acertos} de ${itens.length}!`, texto: revisao ? "Os que você acertou voltam cada vez mais espaçados. Os que errou voltam amanhã." : "Boa rodada.", botoes: [{ rotulo: "Continuar", classe: "cereja", acao: () => { location.hash = voltarA; rota(); } }] });
+      return folha({ tom: "bom", humor: "feliz", titulo: t("{a} de {n}!", { a: r.acertos, n: itens.length }), texto: revisao ? t("Os que você acertou voltam cada vez mais espaçados. Os que errou voltam amanhã.") : t("Boa rodada."), botoes: [{ rotulo: t("Continuar"), classe: "cereja", acao: () => { location.hash = voltarA; rota(); } }] });
     }
     const pz = itens[r.i];
     const espelho = !!p.pz.revisar[pz.id];
     let fen = pz.fen, linha = pz.solution;
     if (espelho) ({ fen, linha } = espelhar(fen, linha));
-    $("s-rot").textContent = `${r.i + 1} de ${itens.length}`;
+    $("s-rot").textContent = t("{i} de {n}", { i: r.i + 1, n: itens.length });
     progressoSessao(r.i / itens.length);
-    const quem = new Chess(fen).turn() === "w" ? "Brancas" : "Pretas";
-    coach("normal", `${quem} jogam e dão mate em ${pz.mate}.`, espelho ? "Esse padrão voltou espelhado: as cores trocaram, a ideia é a mesma." : pz.theme && pz.theme !== "xeque-mate" ? `Padrão: ${pz.theme}.` : "Comece olhando os xeques.");
+    const quem = new Chess(fen).turn() === "w" ? "Brancas jogam e dão mate em {n}." : "Pretas jogam e dão mate em {n}.";
+    coach("normal", t(quem, { n: pz.mate }), espelho ? t("Esse padrão voltou espelhado: as cores trocaram, a ideia é a mesma.") : pz.theme && pz.theme !== "xeque-mate" ? t("Padrão: {tema}.", { tema: t(pz.theme) }) : t("Comece olhando os xeques."));
     const d = desafio({
       fen, solucao: linha,
       aoFim: ({ erros, dicas, viu }) => {
@@ -398,11 +404,11 @@ function rodadaPuzzles({ filtro, lista, n = 12, rotulo, revisao = false, aoTermi
         r.i++;
         progressoSessao(r.i / itens.length);
         desenharBarra();
-        if (viu) return folha({ humor: "normal", titulo: "Assim era o mate.", texto: "Esse volta amanhã para você treinar.", botoes: [{ rotulo: "Continuar", classe: "tinta", acao: proximo }] });
-        folha({ tom: limpo ? "bom" : "", humor: "feliz", titulo: limpo ? ["Xeque-mate!", "Isso!", "Perfeito!", "Mandou bem!"][r.i % 4] : "Mate encontrado.", texto: limpo ? "+1 ★" : "Como precisou de ajuda, ele volta amanhã.", botoes: [{ rotulo: "Continuar", classe: limpo ? "cereja" : "tinta", acao: proximo }] });
+        if (viu) return folha({ humor: "normal", titulo: t("Assim era o mate."), texto: t("Esse volta amanhã para você treinar."), botoes: [{ rotulo: t("Continuar"), classe: "tinta", acao: proximo }] });
+        folha({ tom: limpo ? "bom" : "", humor: "feliz", titulo: limpo ? t(["Xeque-mate!", "Isso!", "Perfeito!", "Mandou bem!"][r.i % 4]) : t("Mate encontrado."), texto: limpo ? "+1 ★" : t("Como precisou de ajuda, ele volta amanhã."), botoes: [{ rotulo: t("Continuar"), classe: limpo ? "cereja" : "tinta", acao: proximo }] });
       }
     });
-    acoes([{ rotulo: "Dica", acao: d.dica }, { rotulo: "Ver solução", classe: "contorno", acao: d.verSolucao }]);
+    acoes([{ rotulo: t("Dica"), acao: d.dica }, { rotulo: t("Ver solução"), classe: "contorno", acao: d.verSolucao }]);
   };
   proximo();
 }
@@ -453,29 +459,29 @@ function desafio({ fen, solucao, aoFim }) {
       jogo.undo();
       const bom = uciParaLance(jogo.fen(), esperado);
       mostrar(jogo, { orientacao: cor, ultimo: [de, para] });
-      coach("pensa", "Ainda não.", !lance.san.includes("+") && bom?.san.includes("+") ? "Esse lance não dá xeque, e o adversário ganha tempo para se defender. Procure um xeque!" : "Depois dele o rei ainda escapa. Confira: ele pode fugir, bloquear ou capturar?", "ruim");
+      coach("pensa", t("Ainda não."), !lance.san.includes("+") && bom?.san.includes("+") ? t("Esse lance não dá xeque, e o adversário ganha tempo para se defender. Procure um xeque!") : t("Depois dele o rei ainda escapa. Confira: ele pode fugir, bloquear ou capturar?"), "ruim");
       await espera(800);
       if (g === geracao && !st.acabou) mostrar(jogo, { minhaCor: cor, orientacao: cor });
       return;
     }
     mostrar(jogo, { orientacao: cor });
     if (jogo.isCheckmate() || ultimo) { st.acabou = true; return aoFim(st); }
-    coach("feliz", "Boa! Continue.", "O adversário responde…", "bom");
+    coach("feliz", t("Boa! Continue."), t("O adversário responde…"), "bom");
     await espera(550);
     if (g !== geracao) return;
     const resp = solucao[st.passo + 1];
     jogo.move({ from: resp.slice(0, 2), to: resp.slice(2, 4), promotion: resp[4] || "q" });
     st.passo += 2;
     mostrar(jogo, { minhaCor: cor, orientacao: cor });
-    coach("normal", "Sua vez de novo.", "Agora finalize.");
+    coach("normal", t("Sua vez de novo."), t("Agora finalize."));
   };
   st.dica = () => {
     if (st.acabou) return;
     st.dicas++;
     const l = uciParaLance(jogo.fen(), solucao[st.passo]);
     if (!l) return;
-    if (st.dicas === 1) { setas_([[l.from, null, "green"]]); coach("pensa", `Use ${nomeCom(l.piece)} marcado.`, l.san.includes("+") ? "Ele pode dar um xeque muito forte." : "Ele tem um lance silencioso que tira o ar do rei.", "alerta"); }
-    else { setas_([[l.from, l.to, "green"]]); coach("normal", "Aqui está:", descrever(l) + ".", "alerta"); }
+    if (st.dicas === 1) { setas_([[l.from, null, "green"]]); coach("pensa", t("Use {peca} marcad{a}.", { peca: nomeCom(l.piece), p: nomePeca(l.piece), a: "rq".includes(l.piece) ? "a" : "o" }), l.san.includes("+") ? t("Ele pode dar um xeque muito forte.") : t("Ele tem um lance silencioso que tira o ar do rei."), "alerta"); }
+    else { setas_([[l.from, l.to, "green"]]); coach("normal", t("Aqui está:"), descrever(l) + ".", "alerta"); }
   };
   st.verSolucao = async () => {
     if (st.acabou) return;
@@ -504,10 +510,10 @@ function rodarLicao(l, aoTerminar) {
     if (g !== geracao) return;
     const s = l.steps[k];
     progressoSessao(k / l.steps.length);
-    $("s-rot").textContent = `${k + 1} de ${l.steps.length}`;
+    $("s-rot").textContent = t("{i} de {n}", { i: k + 1, n: l.steps.length });
     $("s-licao").innerHTML = `${k === 0 ? `<h2>${esc(l.title)}</h2>` : ""}<p style="margin:0">${esc(s.text)}</p>`;
     const setas = [...(s.arrows || []).map(([a, b]) => [a, b, "blue"]), ...(s.highlight || []).map(q => [q, null, "red"])];
-    const voltar = k > 0 ? [{ rotulo: "‹ Voltar", classe: "contorno", acao: () => { k--; passo(); } }] : [];
+    const voltar = k > 0 ? [{ rotulo: "‹ " + t("Voltar"), classe: "contorno", acao: () => { k--; passo(); } }] : [];
     const avancar = () => {
       k++;
       if (k < l.steps.length) return passo();
@@ -516,23 +522,23 @@ function rodarLicao(l, aoTerminar) {
       p.licoes[l.id] = true;
       if (primeira) p.estrelas += 2;
       salvar(p); desenharBarra();
-      folha({ tom: "bom", humor: "feliz", titulo: "Lição concluída!", texto: primeira ? "+2 ★" : "Revisar também conta.", botoes: [{ rotulo: "Continuar", classe: "cereja", acao: () => { sairDaSessao(); rota(); aoTerminar?.(); } }] });
+      folha({ tom: "bom", humor: "feliz", titulo: t("Lição concluída!"), texto: primeira ? "+2 ★" : t("Revisar também conta."), botoes: [{ rotulo: t("Continuar"), classe: "cereja", acao: () => { sairDaSessao(); rota(); aoTerminar?.(); } }] });
     };
     if (s.task) {
       $("coach").hidden = false;
-      coach("normal", s.task.prompt || "Sua vez!", "");
+      coach("normal", s.task.prompt || t("Sua vez!"), "");
       const d = desafio({
         fen: s.fen, solucao: s.task.solution,
-        aoFim: ({ viu }) => folha({ tom: viu ? "" : "bom", humor: "feliz", titulo: viu ? "Veja como era." : "Muito bem!", texto: viu ? "Guarde esse desenho na cabeça." : "Você encontrou.", botoes: [{ rotulo: "Continuar", classe: "cereja", acao: avancar }] })
+        aoFim: ({ viu }) => folha({ tom: viu ? "" : "bom", humor: "feliz", titulo: viu ? t("Veja como era.") : t("Muito bem!"), texto: viu ? t("Guarde esse desenho na cabeça.") : t("Você encontrou."), botoes: [{ rotulo: t("Continuar"), classe: "cereja", acao: avancar }] })
       });
       setas_(setas);
-      acoes([{ rotulo: "Dica", acao: d.dica }, { rotulo: "Ver solução", classe: "contorno", acao: d.verSolucao }, ...voltar]);
+      acoes([{ rotulo: t("Dica"), acao: d.dica }, { rotulo: t("Ver solução"), classe: "contorno", acao: d.verSolucao }, ...voltar]);
     } else {
       aoMover = () => {};
       const j = new Chess(s.fen);
       mostrar(j, { orientacao: "w", ultimo: null, setas });
       $("coach").hidden = true;
-      acoes([{ rotulo: k === l.steps.length - 1 ? "Concluir" : "Continuar", classe: "cereja grande", acao: avancar }, ...voltar]);
+      acoes([{ rotulo: k === l.steps.length - 1 ? t("Concluir") : t("Continuar"), classe: "cereja grande", acao: avancar }, ...voltar]);
     }
   };
   passo();
@@ -552,14 +558,14 @@ function iniciarPartida({ bichoId, cor, fen = null, etapa = null, radar = true, 
 
 function entrarNaPartida() {
   const p = partida, per = eu();
-  abrirSessao({ rotulo: p.etapa ? p.etapa.titulo : "Partida livre", progresso: null });
-  faixa("faixa-cima", p.b.id, p.b.nome, p.b.elo);
-  faixa("faixa-baixo", per.bicho, per.nome, p.cor === "w" ? "brancas" : "pretas");
+  abrirSessao({ rotulo: p.etapa ? t(p.etapa.titulo) : t("Partida livre"), progresso: null });
+  faixa("faixa-cima", p.b.id, t(p.b.nome), p.b.elo);
+  faixa("faixa-baixo", per.bicho, per.nome, p.cor === "w" ? t("brancas") : t("pretas"));
   $("s-lances-box").hidden = false;
   geracao++;
   p.ocupado = false;
   aoMover = (o, d) => aoMoverAluno(o, d);
-  coach("normal", p.etapa?.desafio ? "Desafio" : "Boa partida!", p.etapa?.desafio || "Antes de cada lance, pergunte: o que o adversário está ameaçando?");
+  coach("normal", p.etapa?.desafio ? t("Desafio") : t("Boa partida!"), p.etapa?.desafio ? t(p.etapa.desafio) : t("Antes de cada lance, pergunte: o que o adversário está ameaçando?"));
   desenharAcoesPartida();
   desenharLances();
   proximaVez();
@@ -568,10 +574,10 @@ function entrarNaPartida() {
 function desenharAcoesPartida() {
   const p = partida;
   acoes([
-    { rotulo: "Dica", acao: dica },
-    ...(p.voltar ? [{ rotulo: "Voltar lance", acao: voltarLance }] : []),
-    { rotulo: "Virar", classe: "contorno", acao: () => { p.orient = p.orient === "w" ? "b" : "w"; cg.set({ orientation: corCG(p.orient) }); } },
-    { rotulo: "Desistir", classe: "contorno", acao: () => folha({ tom: "alerta", humor: "pensa", titulo: "Desistir da partida?", texto: "Tudo bem desistir. Depois vemos juntos onde ela virou.", botoes: [{ rotulo: "Continuar jogando", classe: "tinta" }, { rotulo: "Desistir", classe: "contorno", acao: () => terminar("desistiu") }] }) }
+    { rotulo: t("Dica"), acao: dica },
+    ...(p.voltar ? [{ rotulo: t("Voltar lance"), acao: voltarLance }] : []),
+    { rotulo: t("Virar"), classe: "contorno", acao: () => { p.orient = p.orient === "w" ? "b" : "w"; cg.set({ orientation: corCG(p.orient) }); } },
+    { rotulo: t("Desistir"), classe: "contorno", acao: () => folha({ tom: "alerta", humor: "pensa", titulo: t("Desistir da partida?"), texto: t("Tudo bem desistir. Depois vemos juntos onde ela virou."), botoes: [{ rotulo: t("Continuar jogando"), classe: "tinta" }, { rotulo: t("Desistir"), classe: "contorno", acao: () => terminar("desistiu") }] }) }
   ]);
 }
 
@@ -584,7 +590,7 @@ function proximaVez() {
 async function vezDoAluno() {
   const p = partida, g = geracao;
   p.dica = 0;
-  statusFaixa("faixa-baixo", "sua vez");
+  statusFaixa("faixa-baixo", esc(t("sua vez")));
   statusFaixa("faixa-cima", esc(p.b.elo));
   mostrar(p.jogo, { orientacao: p.orient, setas: p.setasJabuti || [] });
   p.antes = await motor.analisar(p.jogo.fen(), { profundidade: 12 });
@@ -593,9 +599,9 @@ async function vezDoAluno() {
   p.setasJabuti = null;
   const r = mensagemRadar(p.antes);
   const quieto = (eu().radar.achados || 0) >= 6;
-  if (r && p.radar && !quieto) coach("pensa", `Psiu! Tem xeque-mate em ${r.mate}.`, "Olhe todos os xeques que você pode dar. Se travar, aperte Dica.", "alerta");
-  else if (r && p.radar) coach("pensa", "Sua vez.", "Olhe com calma: xeques, capturas, ameaças. Às vezes tem algo muito forte escondido.");
-  else if (!p.comenta && p.hist.length) coach("normal", "Sua vez.", "");
+  if (r && p.radar && !quieto) coach("pensa", t("Psiu! Tem xeque-mate em {n}.", { n: r.mate }), t("Olhe todos os xeques que você pode dar. Se travar, aperte Dica."), "alerta");
+  else if (r && p.radar) coach("pensa", t("Sua vez."), t("Olhe com calma: xeques, capturas, ameaças. Às vezes tem algo muito forte escondido."));
+  else if (!p.comenta && p.hist.length) coach("normal", t("Sua vez."), "");
 }
 
 async function aoMoverAluno(o, d) {
@@ -654,7 +660,7 @@ async function vezDoBicho() {
   desenharLances();
   mostrar(p.jogo, { orientacao: p.orient, setas: p.setasJabuti || [] });
   if (p.jogo.isCheckmate()) { humorFaixa("faixa-cima", p.b.id, "feliz"); return terminar(); }
-  statusFaixa("faixa-cima", lance.captured ? `pegou ${nomeCom(lance.captured)}` : lance.san.includes("+") ? "xeque!" : esc(p.b.elo));
+  statusFaixa("faixa-cima", esc(lance.captured ? t("pegou {peca}", { peca: nomeCom(lance.captured) }) : lance.san.includes("+") ? t("xeque!") : p.b.elo));
   humorFaixa("faixa-cima", p.b.id, lance.captured || lance.san.includes("+") ? "feliz" : "normal");
   proximaVez();
 }
@@ -667,7 +673,7 @@ function desenharLances() {
     const t = tipos.get(l.after);
     const cls = t === "erro" || t === "grave" ? "mau" : t === "otimo" || t === "mate" ? "otimo" : "";
     return `<span class="${cls}">${i % 2 === 0 ? `${i / 2 + 1}. ` : ""}${esc(pt(l.san))}</span>`;
-  }).join("") || `<span>Nenhum lance ainda</span>`;
+  }).join("") || `<span>${esc(t("Nenhum lance ainda"))}</span>`;
   $("s-lances").scrollTop = 1e6;
 }
 
@@ -679,9 +685,9 @@ async function dica() {
   if (!m) return;
   p.dica++;
   const temMate = a.linhas[0]?.mate > 0;
-  if (p.dica === 1) coach("pensa", temMate ? `Existe mate em ${a.linhas[0].mate}.` : "Três perguntas.", temMate ? "Olhe os xeques primeiro. Para cada um: o rei consegue fugir, bloquear ou capturar?" : "Tenho algum xeque? Alguma captura boa? O que meu adversário está ameaçando?", "alerta");
-  else if (p.dica === 2) { setas_([[m.from, null, "green"]]); coach("pensa", `Use ${nomeCom(m.piece)} marcado.`, "Para onde ele pode ir que seja forte?", "alerta"); }
-  else { setas_([[m.from, m.to, "green"]]); coach("normal", "Aqui está:", descrever(m) + ".", "alerta"); }
+  if (p.dica === 1) coach("pensa", temMate ? t("Existe mate em {n}.", { n: a.linhas[0].mate }) : t("Três perguntas."), temMate ? t("Olhe os xeques primeiro. Para cada um: o rei consegue fugir, bloquear ou capturar?") : t("Tenho algum xeque? Alguma captura boa? O que meu adversário está ameaçando?"), "alerta");
+  else if (p.dica === 2) { setas_([[m.from, null, "green"]]); coach("pensa", t("Use {peca} marcad{a}.", { peca: nomeCom(m.piece), p: nomePeca(m.piece), a: "rq".includes(m.piece) ? "a" : "o" }), t("Para onde ele pode ir que seja forte?"), "alerta"); }
+  else { setas_([[m.from, m.to, "green"]]); coach("normal", t("Aqui está:"), descrever(m) + ".", "alerta"); }
 }
 
 function voltarLance() {
@@ -698,7 +704,7 @@ function voltarLance() {
   aoMover = (o, d) => aoMoverAluno(o, d);
   p.setasJabuti = null;
   desenharLances();
-  coach("normal", "Voltamos um lance.", "Pense com calma antes de jogar de novo.");
+  coach("normal", t("Voltamos um lance."), t("Pense com calma antes de jogar de novo."));
   humorFaixa("faixa-cima", p.b.id, "normal");
   proximaVez();
 }
@@ -709,15 +715,15 @@ function terminar(motivo) {
   geracao++;
   const j = p.jogo;
   let r, titulo, texto;
-  if (motivo === "desistiu") { r = "d"; titulo = "Você desistiu."; texto = "Sem problema. Vamos ver juntos onde a partida virou?"; }
+  if (motivo === "desistiu") { r = "d"; titulo = t("Você desistiu."); texto = t("Sem problema. Vamos ver juntos onde a partida virou?"); }
   else if (j.isCheckmate()) {
     const venceu = j.turn() !== p.cor;
     r = venceu ? "v" : "d";
-    titulo = venceu ? "Você deu xeque-mate!" : `${p.b.nome} deu xeque-mate.`;
-    texto = venceu ? "O rei ficou sem fuga, sem bloqueio e sem captura." : "Na revisão eu mostro como o mate apareceu, para você ver chegando da próxima vez.";
+    titulo = venceu ? t("Você deu xeque-mate!") : t("{bicho} deu xeque-mate.", { bicho: LANG === "en" ? "The " + nomeB(p.b.id) : nomeB(p.b.id) });
+    texto = venceu ? t("O rei ficou sem fuga, sem bloqueio e sem captura.") : t("Na revisão eu mostro como o mate apareceu, para você ver chegando da próxima vez.");
   } else {
-    r = "e"; titulo = "Empate.";
-    texto = j.isStalemate() ? "Afogamento: o rei não está em xeque, mas não tem lance nenhum. Cuidado com isso quando estiver ganhando!" : j.isThreefoldRepetition() ? "A mesma posição se repetiu três vezes." : j.isInsufficientMaterial() ? "Não sobrou peça suficiente para dar mate." : "Regra dos 50 lances.";
+    r = "e"; titulo = t("Empate.");
+    texto = t(j.isStalemate() ? "Afogamento: o rei não está em xeque, mas não tem lance nenhum. Cuidado com isso quando estiver ganhando!" : j.isThreefoldRepetition() ? "A mesma posição se repetiu três vezes." : j.isInsufficientMaterial() ? "Não sobrou peça suficiente para dar mate." : "Regra dos 50 lances.");
   }
   p.fim = r;
   const per = eu();
@@ -730,25 +736,25 @@ function terminar(motivo) {
   if (p.etapa && (r === "v" || !p.fen)) est(per, p.etapa).partida = true;
   salvar(per); desenharBarra();
   mostrar(j, { orientacao: p.orient });
-  statusFaixa("faixa-baixo", r === "v" ? "venceu!" : r === "e" ? "empate" : "");
+  statusFaixa("faixa-baixo", esc(r === "v" ? t("venceu!") : r === "e" ? t("empate") : ""));
   humorFaixa("faixa-cima", p.b.id, r === "v" ? "triste" : "feliz");
   coach(r === "v" ? "feliz" : "normal", titulo, texto, r === "v" ? "bom" : "");
   const sug = !p.etapa && sugestao(per, p.b);
-  const outra = p.fen && r !== "v" ? { rotulo: "Tentar de novo", acao: () => iniciarPartida({ bichoId: p.b.id, cor: p.cor, fen: p.fen, etapa: p.etapa }) }
-    : sug ? { rotulo: `Jogar com ${sug.para.nome}`, acao: () => iniciarPartida({ bichoId: sug.para.id, cor: p.cor }) }
-    : { rotulo: "Jogar de novo", acao: () => iniciarPartida({ bichoId: p.b.id, cor: p.cor, fen: p.fen, etapa: p.etapa, radar: p.radar, comenta: p.comenta, voltar: p.voltar }) };
-  const sair = { rotulo: p.etapa ? "Voltar à trilha" : "Sair", classe: "contorno", acao: () => { partida = null; if (p.etapa) location.hash = "#trilha"; fecharSessao(); } };
-  acoes([{ rotulo: "Revisar com o Jabuti", classe: "cereja", acao: abrirRevisao }, outra, sair]);
-  const extra = sug ? sug.texto : p.etapa && r === "v" ? "A etapa avançou!" : p.etapa && !p.fen ? "Jogar já conta para a etapa." : "";
-  folha({ tom: r === "v" ? "bom" : "", humor: r === "v" ? "feliz" : "normal", titulo, texto: `+${ganhou} ★ ${extra}`.trim(), botoes: [{ rotulo: "Revisar com o Jabuti", classe: "cereja", acao: abrirRevisao }, outra, sair] });
+  const outra = p.fen && r !== "v" ? { rotulo: t("Tentar de novo"), acao: () => iniciarPartida({ bichoId: p.b.id, cor: p.cor, fen: p.fen, etapa: p.etapa }) }
+    : sug ? { rotulo: t("Jogar com {bicho}", { bicho: oBicho(sug.para.id) }), acao: () => iniciarPartida({ bichoId: sug.para.id, cor: p.cor }) }
+    : { rotulo: t("Jogar de novo"), acao: () => iniciarPartida({ bichoId: p.b.id, cor: p.cor, fen: p.fen, etapa: p.etapa, radar: p.radar, comenta: p.comenta, voltar: p.voltar }) };
+  const sair = { rotulo: p.etapa ? t("Voltar à trilha") : t("Sair"), classe: "contorno", acao: () => { partida = null; if (p.etapa) location.hash = "#trilha"; fecharSessao(); } };
+  acoes([{ rotulo: t("Revisar com o Jabuti"), classe: "cereja", acao: abrirRevisao }, outra, sair]);
+  const extra = sug ? sug.texto : p.etapa && r === "v" ? t("A etapa avançou!") : p.etapa && !p.fen ? t("Jogar já conta para a etapa.") : "";
+  folha({ tom: r === "v" ? "bom" : "", humor: r === "v" ? "feliz" : "normal", titulo, texto: `+${ganhou} ★ ${extra}`.trim(), botoes: [{ rotulo: t("Revisar com o Jabuti"), classe: "cereja", acao: abrirRevisao }, outra, sair] });
 }
 
 function sugestao(p, b) {
   const r = p.partidas[b.id]?.seq || [];
   const i = BICHOS.findIndex(x => x.id === b.id);
   const n = BICHOS[i + 1], a = BICHOS[i - 1];
-  if (r.slice(-2).join("") === "vv" && n) return { para: n, texto: `Você venceu ${ART[b.id]} ${b.nome} duas vezes seguidas. Que tal ${ART[n.id]} ${n.nome}?` };
-  if (r.slice(-3).join("") === "ddd" && a) return { para: a, texto: `Três derrotas seguidas acontecem com todo mundo. Treinar contra ${ART[a.id]} ${a.nome} ajuda a voltar mais forte.` };
+  if (r.slice(-2).join("") === "vv" && n) return { para: n, texto: t("Você venceu {a} duas vezes seguidas. Que tal {b}?", { a: oBicho(b.id), b: oBicho(n.id) }) };
+  if (r.slice(-3).join("") === "ddd" && a) return { para: a, texto: t("Três derrotas seguidas acontecem com todo mundo. Treinar contra {a} ajuda a voltar mais forte.", { a: oBicho(a.id) }) };
   return null;
 }
 
@@ -758,8 +764,8 @@ let rev = null;
 function abrirRevisao() {
   const p = partida;
   geracao++;
-  abrirSessao({ rotulo: "Revisão", progresso: null, aoSair: () => { const e = p.etapa; partida = null; rev = null; if (e) location.hash = "#trilha"; rota(); } });
-  faixa("faixa-cima", p.b.id, p.b.nome, p.b.elo);
+  abrirSessao({ rotulo: t("Revisão"), progresso: null, aoSair: () => { const e = p.etapa; partida = null; rev = null; if (e) location.hash = "#trilha"; rota(); } });
+  faixa("faixa-cima", p.b.id, t(p.b.nome), p.b.elo);
   faixa("faixa-baixo", eu().bicho, eu().nome, "");
   $("s-lances-box").hidden = false;
   const meus = p.hist.filter(h => !h.bot);
@@ -770,14 +776,14 @@ function abrirRevisao() {
   aoMover = (o, d) => tentar(o, d);
   irPara(p.hist.length, true);
   if (!momentos.length) {
-    coach("feliz", "Que partida limpa!", "Não encontrei nenhum erro grande. Toque nos lances para rever.", "bom");
+    coach("feliz", t("Que partida limpa!"), t("Não encontrei nenhum erro grande. Toque nos lances para rever."), "bom");
     rev.palpite = -1;
     return acoesRev();
   }
   rev.perguntando = true;
   desenharLancesRev();
-  coach("pensa", "Antes de eu mostrar…", "Em qual lance seu você acha que a partida mudou? Toque nele na lista abaixo. Pensar sozinho primeiro é o que mais ensina.");
-  acoes([{ rotulo: "Não sei", classe: "contorno", acao: () => responderPalpite(-1) }]);
+  coach("pensa", t("Antes de eu mostrar…"), t("Em qual lance seu você acha que a partida mudou? Toque nele na lista abaixo. Pensar sozinho primeiro é o que mais ensina."));
+  acoes([{ rotulo: t("Não sei"), classe: "contorno", acao: () => responderPalpite(-1) }]);
 }
 
 function responderPalpite(i) {
@@ -785,8 +791,8 @@ function responderPalpite(i) {
   rev.palpite = i;
   const acertou = rev.momentos.some(m => m.i === i);
   desenharLancesRev();
-  coach(acertou ? "feliz" : "normal", acertou ? "Você achou um deles!" : "Boa tentativa.", `Encontrei ${rev.momentos.length} ${rev.momentos.length > 1 ? "momentos importantes" : "momento importante"}. Em cada um, tente achar um lance melhor antes de ver a resposta.`, acertou ? "bom" : "");
-  acoes([{ rotulo: "Começar", classe: "cereja", acao: () => tentarMomento(0) }]);
+  coach(acertou ? "feliz" : "normal", acertou ? t("Você achou um deles!") : t("Boa tentativa."), t(rev.momentos.length > 1 ? "Encontrei {n} momentos importantes. Em cada um, tente achar um lance melhor antes de ver a resposta." : "Encontrei 1 momento importante. Tente achar um lance melhor antes de ver a resposta.", { n: rev.momentos.length }), acertou ? "bom" : "");
+  acoes([{ rotulo: t("Começar"), classe: "cereja", acao: () => tentarMomento(0) }]);
 }
 
 function jogoAte(n) {
@@ -805,10 +811,10 @@ function irPara(n, silencioso) {
   desenharLancesRev();
   if (silencioso || !h) return;
   const num = `${Math.floor((rev.pos - 1) / 2) + 1}. ${pt(h.lance.san)}`;
-  if (h.bot) return coach("normal", num, `Lance d${ART[rev.p.b.id]} ${rev.p.b.nome}: ${descrever(h.lance).toLowerCase()}.`);
+  if (h.bot) return coach("normal", num, t("Lance {quem}: {lance}.", { quem: doBicho(rev.p.b.id), lance: descrever(h.lance).toLowerCase() }));
   const v = h.veredito;
   const tom = { mate: "bom", otimo: "bom", bom: "", impreciso: "alerta", erro: "ruim", grave: "ruim" }[v.tipo];
-  coach(["erro", "grave"].includes(v.tipo) ? "pensa" : "feliz", `${num} · ${v.titulo}`, (v.texto || "") + (eu().numeros && v.perda ? ` (perda: ${Math.min(v.perda, 999)} centipeões)` : ""), tom);
+  coach(["erro", "grave"].includes(v.tipo) ? "pensa" : "feliz", `${num} · ${v.titulo}`, (v.texto || "") + (eu().numeros && v.perda ? " " + t("(perda: {n} centipeões)", { n: Math.min(v.perda, 999) }) : ""), tom);
 }
 
 function desenharLancesRev() {
@@ -827,24 +833,24 @@ function desenharLancesRev() {
 
 function acoesRev() {
   acoes([
-    { rotulo: "‹ Anterior", acao: () => irPara(rev.pos - 1) },
-    { rotulo: "Próximo ›", acao: () => irPara(rev.pos + 1) },
-    ...(rev.momentos.length ? [{ rotulo: "Rever momentos", classe: "contorno", acao: () => tentarMomento(0) }] : []),
-    { rotulo: rev.p.etapa ? "Voltar à trilha" : "Terminar", classe: "cereja", acao: fecharSessao }
+    { rotulo: "‹ " + t("Anterior"), acao: () => irPara(rev.pos - 1) },
+    { rotulo: t("Próximo") + " ›", acao: () => irPara(rev.pos + 1) },
+    ...(rev.momentos.length ? [{ rotulo: t("Rever momentos"), classe: "contorno", acao: () => tentarMomento(0) }] : []),
+    { rotulo: rev.p.etapa ? t("Voltar à trilha") : t("Terminar"), classe: "cereja", acao: fecharSessao }
   ]);
 }
 
 function tentarMomento(k) {
   rev.k = k;
   const m = rev.momentos[k];
-  if (!m) { irPara(rev.p.hist.length, true); coach("feliz", "Revisão concluída.", "Agora você pode passear pela partida toda com as setas.", "bom"); return acoesRev(); }
+  if (!m) { irPara(rev.p.hist.length, true); coach("feliz", t("Revisão concluída."), t("Agora você pode passear pela partida toda com as setas."), "bom"); return acoesRev(); }
   rev.pos = m.i;
   const j = jogoAte(m.i);
   rev.tentando = { m, j, n: 0 };
   mostrar(j, { minhaCor: rev.p.cor, orientacao: rev.p.cor });
   desenharLancesRev();
-  coach("pensa", `Momento ${k + 1} de ${rev.momentos.length} · lance ${Math.floor(m.i / 2) + 1}`, `Na partida você jogou ${pt(m.h.lance.san)}. Encontre um lance melhor. Lembre: xeques, capturas, ameaças.`, "alerta");
-  acoes([{ rotulo: "Mostrar a resposta", classe: "contorno", acao: revelar }, { rotulo: "Pular", classe: "contorno", acao: () => tentarMomento(k + 1) }]);
+  coach("pensa", t("Momento {k} de {n} · lance {l}", { k: k + 1, n: rev.momentos.length, l: Math.floor(m.i / 2) + 1 }), t("Na partida você jogou {lance}. Encontre um lance melhor. Lembre: xeques, capturas, ameaças.", { lance: pt(m.h.lance.san) }), "alerta");
+  acoes([{ rotulo: t("Mostrar a resposta"), classe: "contorno", acao: revelar }, { rotulo: t("Pular"), classe: "contorno", acao: () => tentarMomento(k + 1) }]);
 }
 
 function revelar() {
@@ -853,7 +859,7 @@ function revelar() {
   rev.tentando = null;
   mostrar(t.j, { orientacao: rev.p.cor, setas: t.m.h.veredito.setas || [] });
   coach("normal", t.m.h.veredito.titulo, t.m.h.veredito.texto);
-  acoes([{ rotulo: rev.k + 1 < rev.momentos.length ? "Próximo momento" : "Ver a partida toda", classe: "cereja", acao: () => tentarMomento(rev.k + 1) }]);
+  acoes([{ rotulo: rev.k + 1 < rev.momentos.length ? t("Próximo momento") : t("Ver a partida toda"), classe: "cereja", acao: () => tentarMomento(rev.k + 1) }]);
 }
 
 async function tentar(o, d) {
@@ -864,21 +870,21 @@ async function tentar(o, d) {
   const lance = mover(j, o, d);
   if (!lance) return;
   mostrar(j, { orientacao: rev.p.cor });
-  coach("pensa", "Deixa eu ver…", "");
+  coach("pensa", t("Deixa eu ver…"), "");
   const depois = await motor.analisar(j.fen(), { profundidade: 12 });
   if (rev?.tentando !== t) return;
   const v = julgarLance({ fenAntes: fen, lance, antes: t.m.h.antes, depois });
   t.n++;
   if (v.perda < 90 || v.tipo === "mate") {
     rev.tentando = null;
-    coach("feliz", "Isso mesmo!", `${descrever(lance)} é muito melhor.${v.tipo === "mate" ? " E ainda dá mate!" : ""}`, "bom");
-    acoes([{ rotulo: rev.k + 1 < rev.momentos.length ? "Próximo momento" : "Ver a partida toda", classe: "cereja", acao: () => tentarMomento(rev.k + 1) }]);
+    coach("feliz", t("Isso mesmo!"), t("{lance} é muito melhor.", { lance: descrever(lance) }) + (v.tipo === "mate" ? " " + t("E ainda dá mate!") : ""), "bom");
+    acoes([{ rotulo: rev.k + 1 < rev.momentos.length ? t("Próximo momento") : t("Ver a partida toda"), classe: "cereja", acao: () => tentarMomento(rev.k + 1) }]);
   } else if (t.n >= 2) revelar();
   else {
     await espera(700);
     if (rev?.tentando !== t) return;
     mostrar(t.j, { minhaCor: rev.p.cor, orientacao: rev.p.cor });
-    coach("pensa", "Ainda não é esse.", ["erro", "grave"].includes(v.tipo) ? "Esse também deixa o adversário em vantagem. Mais uma tentativa?" : "Melhorou, mas tem algo ainda mais forte. Mais uma tentativa?", "alerta");
+    coach("pensa", t("Ainda não é esse."), ["erro", "grave"].includes(v.tipo) ? t("Esse também deixa o adversário em vantagem. Mais uma tentativa?") : t("Melhorou, mas tem algo ainda mais forte. Mais uma tentativa?"), "alerta");
   }
 }
 
@@ -894,7 +900,7 @@ function abrirJogar() {
   $("lista-bichos").innerHTML = BICHOS.map(b => {
     const s = p.partidas[b.id];
     return `<button class="bicho" data-id="${b.id}" aria-pressed="${b.id === escolhido}"><div class="arte">${bicho(b.id, "normal", 118)}</div>
-      <h3>${b.nome}</h3><small>${b.elo}</small><span class="placar">${s ? `${s.v}V · ${s.e}E · ${s.d}D` : esc(b.frase)}</span></button>`;
+      <h3>${esc(t(b.nome))}</h3><small>${b.elo}</small><span class="placar">${s ? placar(s) : esc(t(b.frase))}</span></button>`;
   }).join("");
   $("lista-bichos").querySelectorAll(".bicho").forEach(el => (el.onclick = () => {
     escolhido = el.dataset.id;
@@ -912,19 +918,20 @@ $("comecar").onclick = () => iniciarPartida({
 // ---------- Treino livre ----------
 
 const TEMAS = [["mate de corredor", "Corredor"], ["beijo da morte", "Beijo da morte"], ["duas torres", "Escada"], ["dama e rei", "Dama e rei"], ["mate sufocado", "Sufocado"]];
+const placar = s => (LANG === "en" ? `${s.v}W · ${s.e}D · ${s.d}L` : `${s.v}V · ${s.e}E · ${s.d}D`);
 function abrirTreinar() {
   const p = eu();
   const dev = devidos(p);
-  $("pz-resumo").textContent = `Sua nota: ${p.pz.nota} · ${Object.values(p.pz.feitos).filter(f => f.ok).length} resolvidos sem ajuda`;
+  $("pz-resumo").textContent = t("Sua nota: {nota} · {n} resolvidos sem ajuda", { nota: p.pz.nota, n: Object.values(p.pz.feitos).filter(f => f.ok).length });
   const chips = [
-    ...(dev.length ? [{ r: `Revisões de hoje (${dev.length})`, c: "cereja", f: () => rodadaPuzzles({ lista: dev.slice(0, 10), rotulo: "Revisão", revisao: true }) }] : []),
-    { r: "Misturado", c: "tinta", f: () => rodadaPuzzles({ filtro: () => true, n: 10, rotulo: "Misturado" }) },
-    ...[1, 2, 3].map(m => ({ r: `Mate em ${m}`, f: () => rodadaPuzzles({ filtro: x => x.mate === m, n: 10, rotulo: `Mate em ${m}` }) })),
-    ...TEMAS.filter(([t]) => PUZZLES.some(x => x.theme === t)).map(([t, n]) => ({ r: n, f: () => rodadaPuzzles({ filtro: x => x.theme === t, n: 10, rotulo: n }) }))
+    ...(dev.length ? [{ r: t("Revisões de hoje ({n})", { n: dev.length }), c: "cereja", f: () => rodadaPuzzles({ lista: dev.slice(0, 10), rotulo: t("Revisão"), revisao: true }) }] : []),
+    { r: t("Misturado"), c: "tinta", f: () => rodadaPuzzles({ filtro: () => true, n: 10, rotulo: t("Misturado") }) },
+    ...[1, 2, 3].map(m => ({ r: t("Mate em {n}", { n: m }), f: () => rodadaPuzzles({ filtro: x => x.mate === m, n: 10, rotulo: t("Mate em {n}", { n: m }) }) })),
+    ...TEMAS.filter(([tema]) => PUZZLES.some(x => x.theme === tema)).map(([tema, n]) => ({ r: t(n), f: () => rodadaPuzzles({ filtro: x => x.theme === tema, n: 10, rotulo: t(n) }) }))
   ];
   $("pz-chips").innerHTML = chips.map((c, i) => `<button class="pill ${c.c || ""}" data-i="${i}">${esc(c.r)}</button>`).join("");
   $("pz-chips").querySelectorAll("button").forEach(b => (b.onclick = () => chips[+b.dataset.i].f()));
-  $("lista-licoes").innerHTML = LICOES.map((l, i) => `<button class="linha ${p.licoes[l.id] ? "feita" : ""}" data-i="${i}"><span class="n">${p.licoes[l.id] ? "✓" : i + 1}</span><span><b>${esc(l.title)}</b><br><small>${l.steps.length} passos</small></span><span aria-hidden="true">›</span></button>`).join("") || "<p class='sub'>As lições ainda não carregaram.</p>";
+  $("lista-licoes").innerHTML = LICOES.map((l, i) => `<button class="linha ${p.licoes[l.id] ? "feita" : ""}" data-i="${i}"><span class="n">${p.licoes[l.id] ? "✓" : i + 1}</span><span><b>${esc(l.title)}</b><br><small>${esc(t("{n} passos", { n: l.steps.length }))}</small></span><span aria-hidden="true">›</span></button>`).join("") || `<p class='sub'>${esc(t("As lições ainda não carregaram."))}</p>`;
   $("lista-licoes").querySelectorAll(".linha").forEach(b => (b.onclick = () => rodarLicao(LICOES[+b.dataset.i])));
 }
 
@@ -932,23 +939,23 @@ function abrirTreinar() {
 
 function abrirEu() {
   const p = eu();
-  $("eu-titulo").textContent = `O progresso de ${p.nome}`;
+  $("eu-titulo").textContent = t("O progresso de {nome}", { nome: p.nome });
   const concl = ETAPAS.filter(e => etapaOk(p, e)).length;
   const pct = v => Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 100);
-  const barras = [1, 2, 3].filter(m => p.pz.temas["m" + m]?.length).map(m => [`Mate em ${m}`, p.pz.temas["m" + m]])
-    .concat(TEMAS.filter(([t]) => p.pz.temas[t]?.length).map(([t, n]) => [n, p.pz.temas[t]]));
-  const vs = BICHOS.filter(b => p.partidas[b.id]).map(b => { const s = p.partidas[b.id]; return `<div class="vsl"><span class="av">${bicho(b.id, "normal", 44)}</span><b>${b.nome}</b><span class="sub">${s.v}V · ${s.e}E · ${s.d}D</span></div>`; }).join("");
+  const barras = [1, 2, 3].filter(m => p.pz.temas["m" + m]?.length).map(m => [t("Mate em {n}", { n: m }), p.pz.temas["m" + m]])
+    .concat(TEMAS.filter(([tema]) => p.pz.temas[tema]?.length).map(([tema, n]) => [t(n), p.pz.temas[tema]]));
+  const vs = BICHOS.filter(b => p.partidas[b.id]).map(b => { const s = p.partidas[b.id]; return `<div class="vsl"><span class="av">${bicho(b.id, "normal", 44)}</span><b>${esc(t(b.nome))}</b><span class="sub">${placar(s)}</span></div>`; }).join("");
   $("painel").innerHTML = `
-    <div class="caixa"><h3>Resumo</h3><div class="nums">
-      <div><b>★ ${p.estrelas}</b><small>estrelas</small></div>
-      <div><b>${concl}/${ETAPAS.length}</b><small>etapas da trilha</small></div>
-      <div><b>${p.pz.nota}</b><small>nota de puzzles</small></div>
-      <div><b>${p.radar.achados || 0}</b><small>mates achados sozinho</small></div></div></div>
-    <div class="caixa"><h3>Acerto por padrão</h3>${barras.map(([n, v]) => `<div class="tema"><div><span>${esc(n)}</span><span>${pct(v)}%</span></div><div class="barrinha"><i style="width:${pct(v)}%"></i></div></div>`).join("") || "<p class='sub'>Resolva alguns puzzles para ver aqui.</p>"}</div>
-    <div class="caixa"><h3>Partidas</h3>${vs || "<p class='sub'>Nenhuma partida ainda.</p>"}</div>
-    <div class="caixa"><h3>Opções</h3><div class="toggles">
-      <button class="toggle" id="op-numeros" aria-pressed="${!!p.numeros}"><i></i>Números do motor na revisão</button>
-      <button class="pill contorno" id="trocar">Trocar de jogador</button></div></div>`;
+    <div class="caixa"><h3>${t("Resumo")}</h3><div class="nums">
+      <div><b>★ ${p.estrelas}</b><small>${t("estrelas")}</small></div>
+      <div><b>${concl}/${ETAPAS.length}</b><small>${t("etapas da trilha")}</small></div>
+      <div><b>${p.pz.nota}</b><small>${t("nota de puzzles")}</small></div>
+      <div><b>${p.radar.achados || 0}</b><small>${t("mates achados sozinho")}</small></div></div></div>
+    <div class="caixa"><h3>${t("Acerto por padrão")}</h3>${barras.map(([n, v]) => `<div class="tema"><div><span>${esc(n)}</span><span>${pct(v)}%</span></div><div class="barrinha"><i style="width:${pct(v)}%"></i></div></div>`).join("") || `<p class='sub'>${t("Resolva alguns puzzles para ver aqui.")}</p>`}</div>
+    <div class="caixa"><h3>${t("Partidas")}</h3>${vs || `<p class='sub'>${t("Nenhuma partida ainda.")}</p>`}</div>
+    <div class="caixa"><h3>${t("Opções")}</h3><div class="toggles">
+      <button class="toggle" id="op-numeros" aria-pressed="${!!p.numeros}"><i></i>${t("Números do motor na revisão")}</button>
+      <button class="pill contorno" id="trocar">${t("Trocar de jogador")}</button></div></div>`;
   $("op-numeros").onclick = () => { p.numeros = !p.numeros; salvar(p); abrirEu(); };
   $("trocar").onclick = () => { escolheuNestaVisita = false; location.hash = "#quem"; rota(); };
 }
@@ -960,7 +967,7 @@ function abrirEu() {
     const st = await desk.install.state();
     if (st === "available" || st === "installed") {
       $("instalar").hidden = false;
-      $("bt-instalar").textContent = st === "installed" ? "Abrir o app" : "Instalar";
+      $("bt-instalar").textContent = st === "installed" ? t("Abrir o app") : t("Instalar");
       $("bt-instalar").onclick = () => (st === "installed" ? desk.install.open?.() : desk.install.request());
     }
   } catch {}
@@ -970,7 +977,14 @@ if (location.search.includes("teste")) window.__t = { get partida() { return par
 
 window.claude?.hot?.snapshot?.(() => ({ atual: dados.atual, escolheu: escolheuNestaVisita }));
 
+document.querySelectorAll(".idioma").forEach(b => (b.onclick = async () => {
+  setLang(LANG === "en" ? "pt" : "en");
+  LICOES = await carregarLicoes();
+  rota();
+}));
+
 async function iniciar(d = {}) {
+  aplicarHTML();
   carregarLocal();
   if (d.atual && dados.perfis.some(p => p.id === d.atual)) { dados.atual = d.atual; escolheuNestaVisita = !!d.escolheu; }
   if (!dados.atual && dados.perfis.length) dados.atual = dados.perfis[0].id;

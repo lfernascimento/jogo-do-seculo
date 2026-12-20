@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jogo do Século</title>
+<title data-t>Jogo do Século</title>
 <meta name="claude:search" content="Jogo do Século: aplicativo para aprender xadrez com uma trilha guiada: lição curta, puzzles de xeque-mate e partida contra bichos brasileiros de níveis diferentes, com um professor jabuti que explica cada lance e revisa a partida. Visual em pílulas, branco-leite, azul-céu e cereja, com tabuleiro de torneio verde e creme. Parecido com um Duolingo de xadrez para crianças.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -36,6 +36,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .eu-pill{display:flex;align-items:center;gap:8px;background:var(--papel);border-radius:999px;padding:3px 16px 3px 3px;box-shadow:0 0 0 1.5px var(--linha);min-height:48px;font-weight:800}
 .av{border-radius:50%;background:var(--ceu);display:grid;place-items:center;overflow:hidden;flex:none}
 .eu-pill .av{width:42px;height:42px}
+.idioma{min-height:42px;padding:6px 16px;font-weight:800}
+.quem .idioma{position:absolute;top:16px;inset-inline-end:16px}
 .estrelas{margin-inline-start:auto;background:var(--ouro);border-radius:999px;padding:8px 16px;font-weight:800;color:light-dark(#8A5A12,#F2C46B)}
 .nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:4px;background:var(--papel);border-radius:999px;padding:6px;box-shadow:0 0 0 1.5px var(--linha),0 10px 30px rgba(47,74,99,.12)}
 .nav a{display:flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;text-decoration:none;color:var(--suave);font-weight:800;min-height:48px}
@@ -46,8 +48,9 @@ body.foco .nav,body.foco .barra,body.sem-barra .barra,body.sem-barra .nav{displa
 </style>
 <div class="app">
 <header class="barra" id="barra">
-  <button class="eu-pill" id="eu-pill" aria-label="Trocar de jogador"></button>
+  <button class="eu-pill" id="eu-pill" aria-label="Trocar de jogador" data-t-aria="Trocar de jogador"></button>
   <span class="estrelas" id="estrelas">★ 0</span>
+  <button class="pill contorno idioma" type="button">EN</button>
 </header>
 
 <style>
@@ -64,17 +67,18 @@ body.foco .nav,body.foco .barra,body.sem-barra .barra,body.sem-barra .nav{displa
 .avs button{width:64px;height:64px;border-radius:50%;background:var(--ceu);display:grid;place-items:center;overflow:hidden}
 .avs button[aria-pressed=true]{box-shadow:0 0 0 3px var(--cereja)}
 </style>
-<section id="v-quem" class="quem" aria-label="Quem vai jogar" hidden>
+<section id="v-quem" class="quem" aria-label="Quem vai jogar" data-t-aria="Quem vai jogar" hidden>
+  <button class="pill contorno idioma" type="button">EN</button>
   <div id="quem-jabuti" style="display:grid;place-items:center"></div>
-  <p class="marca">Jogo do Século</p>
-  <h1>Quem vai jogar?</h1>
+  <p class="marca" data-t>Jogo do Século</p>
+  <h1 data-t>Quem vai jogar?</h1>
   <div class="perfis" id="perfis"></div>
-  <div><button class="pill contorno" id="abrir-novo">+ Novo jogador</button></div>
+  <div><button class="pill contorno" id="abrir-novo" data-t>+ Novo jogador</button></div>
   <div class="novo" id="novo" hidden>
-    <h3 style="font-size:20px">Novo jogador</h3>
-    <input id="novo-nome" placeholder="Nome" maxlength="20" aria-label="Nome do novo jogador">
-    <div><p class="sub" style="margin-bottom:8px">Escolha o seu bicho</p><div class="avs" id="novo-av"></div></div>
-    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="pill cereja" id="criar">Criar</button><span id="novo-erro" style="color:var(--cereja);font-size:14px;font-weight:700"></span></div>
+    <h3 style="font-size:20px" data-t>Novo jogador</h3>
+    <input id="novo-nome" placeholder="Nome" data-t-ph="Nome" maxlength="20" aria-label="Nome do novo jogador" data-t-aria="Nome do novo jogador">
+    <div><p class="sub" style="margin-bottom:8px" data-t>Escolha o seu bicho</p><div class="avs" id="novo-av"></div></div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="pill cereja" id="criar" data-t>Criar</button><span id="novo-erro" style="color:var(--cereja);font-size:14px;font-weight:700"></span></div>
   </div>
 </section>
 
@@ -101,10 +105,10 @@ body.foco .nav,body.foco .barra,body.sem-barra .barra,body.sem-barra .nav{displa
 .secao{font-size:22px;margin:30px 0 14px;text-align:center}
 .extra{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
 </style>
-<section id="v-trilha" aria-label="Trilha" hidden>
+<section id="v-trilha" aria-label="Trilha" data-t-aria="Trilha" hidden>
   <div class="heroi" id="heroi"></div>
   <div class="extra" id="heroi-extra"></div>
-  <h2 class="secao">A trilha do Mestre Jabuti</h2>
+  <h2 class="secao" data-t>A trilha do Mestre Jabuti</h2>
   <div class="trilha" id="trilha"></div>
 </section>
 
@@ -127,17 +131,17 @@ body.foco .nav,body.foco .barra,body.sem-barra .barra,body.sem-barra .nav{displa
 .toggle[aria-pressed=true] i{background:var(--verde)}.toggle[aria-pressed=true] i::after{transform:translateX(16px)}
 .titulo{font-size:clamp(30px,5vw,44px);margin:10px 0 4px}
 </style>
-<section id="v-jogar" aria-label="Jogar" hidden>
-  <h1 class="titulo">Partida livre</h1>
-  <p class="sub">Escolha um bicho. O ideal é ganhar mais ou menos metade das vezes.</p>
+<section id="v-jogar" aria-label="Jogar" data-t-aria="Jogar" hidden>
+  <h1 class="titulo" data-t>Partida livre</h1>
+  <p class="sub" data-t>Escolha um bicho. O ideal é ganhar mais ou menos metade das vezes.</p>
   <div class="grupo"><div class="bichos" id="lista-bichos"></div></div>
-  <div class="grupo"><h3>Suas peças</h3><div class="segmento" id="cores"><button class="pill" data-cor="w" aria-pressed="true">Brancas</button><button class="pill" data-cor="b" aria-pressed="false">Pretas</button><button class="pill" data-cor="?" aria-pressed="false">Sortear</button></div></div>
-  <div class="grupo"><h3>Ajuda do Mestre Jabuti</h3><div class="toggles">
-    <button class="toggle" id="op-radar" aria-pressed="true"><i></i>Radar de mate</button>
-    <button class="toggle" id="op-comenta" aria-pressed="true"><i></i>Comentar meus lances</button>
-    <button class="toggle" id="op-voltar" aria-pressed="true"><i></i>Poder voltar lance</button>
+  <div class="grupo"><h3 data-t>Suas peças</h3><div class="segmento" id="cores"><button class="pill" data-cor="w" aria-pressed="true" data-t>Brancas</button><button class="pill" data-cor="b" aria-pressed="false" data-t>Pretas</button><button class="pill" data-cor="?" aria-pressed="false" data-t>Sortear</button></div></div>
+  <div class="grupo"><h3 data-t>Ajuda do Mestre Jabuti</h3><div class="toggles">
+    <button class="toggle" id="op-radar" aria-pressed="true"><i></i><span data-t>Radar de mate</span></button>
+    <button class="toggle" id="op-comenta" aria-pressed="true"><i></i><span data-t>Comentar meus lances</span></button>
+    <button class="toggle" id="op-voltar" aria-pressed="true"><i></i><span data-t>Poder voltar lance</span></button>
   </div></div>
-  <button class="pill cereja grande" id="comecar">Começar partida</button>
+  <button class="pill cereja grande" id="comecar" data-t>Começar partida</button>
 </section>
 
 <style>
@@ -151,12 +155,12 @@ body.foco .nav,body.foco .barra,body.sem-barra .barra,body.sem-barra .nav{displa
 .linha small{color:var(--suave);font-weight:700}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 </style>
-<section id="v-treinar" aria-label="Treinar" hidden>
-  <h1 class="titulo">Treino livre</h1>
-  <p class="sub">Puzzles e lições fora da trilha, na ordem que você quiser.</p>
+<section id="v-treinar" aria-label="Treinar" data-t-aria="Treinar" hidden>
+  <h1 class="titulo" data-t>Treino livre</h1>
+  <p class="sub" data-t>Puzzles e lições fora da trilha, na ordem que você quiser.</p>
   <div class="treinos">
-    <div class="treino"><h2>Puzzles de mate</h2><p class="sub" id="pz-resumo"></p><div class="chips" id="pz-chips"></div></div>
-    <div class="treino"><h2>Lições</h2><div class="linhas" id="lista-licoes"></div></div>
+    <div class="treino"><h2 data-t>Puzzles de mate</h2><p class="sub" id="pz-resumo"></p><div class="chips" id="pz-chips"></div></div>
+    <div class="treino"><h2 data-t>Lições</h2><div class="linhas" id="lista-licoes"></div></div>
   </div>
 </section>
 
@@ -173,16 +177,16 @@ body.foco .nav,body.foco .barra,body.sem-barra .barra,body.sem-barra .nav{displa
 .vsl{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;margin-bottom:8px}
 .vsl .av{width:44px;height:44px}
 </style>
-<section id="v-eu" aria-label="Progresso" hidden>
+<section id="v-eu" aria-label="Progresso" data-t-aria="Progresso" hidden>
   <h1 class="titulo" id="eu-titulo">Progresso</h1>
-  <p class="sub">Estrelas nunca se perdem. Cada padrão mostra o acerto nos últimos 12 puzzles.</p>
+  <p class="sub" data-t>Estrelas nunca se perdem. Cada padrão mostra o acerto nos últimos 12 puzzles.</p>
   <div class="painel" id="painel"></div>
   <div class="caixa" style="margin-top:14px" id="instalar" hidden>
-    <h3>Usar como app no computador</h3>
-    <p class="sub" style="margin-bottom:12px">Abre numa janela própria, com ícone.</p>
+    <h3 data-t>Usar como app no computador</h3>
+    <p class="sub" style="margin-bottom:12px" data-t>Abre numa janela própria, com ícone.</p>
     <button class="pill cereja" id="bt-instalar">Instalar</button>
   </div>
-  <p class="sub" style="margin-top:20px;font-size:13px;text-align:center">Motor: Stockfish (GPL-3.0) · Tabuleiro: chessground do Lichess (GPL-3.0) · Regras: chess.js</p>
+  <p class="sub" style="margin-top:20px;font-size:13px;text-align:center" data-t>Motor: Stockfish (GPL-3.0) · Tabuleiro: chessground do Lichess (GPL-3.0) · Regras: chess.js</p>
 </section>
 
 <style>
@@ -232,9 +236,9 @@ cg-board square.check{background:radial-gradient(ellipse at center,rgba(226,40,6
 .folha.bom{background:var(--verdeF)}.folha.ruim{background:var(--rosa)}.folha.alerta{background:var(--ouro)}
 @media(max-width:560px){.folha .acoes .pill{white-space:nowrap;font-size:16px;padding-inline:16px}.folha .acoes .pill:first-child{flex-basis:100%}.folha .dentro{grid-template-columns:minmax(0,1fr)}.folha #folha-av{display:none}.folha .acoes .pill{flex:1}}
 </style>
-<section id="v-sessao" class="sessao" aria-label="Sessão" hidden>
+<section id="v-sessao" class="sessao" aria-label="Sessão" data-t-aria="Sessão" hidden>
   <div class="topo-s">
-    <button class="fechar" id="s-fechar" aria-label="Sair"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="fechar" id="s-fechar" aria-label="Sair" data-t-aria="Sair"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="prog"><i id="s-prog" style="width:0%"></i></div>
     <span class="rot" id="s-rot"></span>
   </div>
@@ -256,11 +260,11 @@ cg-board square.check{background:radial-gradient(ellipse at center,rgba(226,40,6
 
 <div class="folha" id="folha" role="dialog" aria-live="polite"><div class="dentro"><div id="folha-av"></div><div><div><h2 id="folha-titulo"></h2><p id="folha-texto" style="margin:6px 0 0"></p></div><div class="acoes" id="folha-acoes"></div></div></div></div>
 
-<nav class="nav" aria-label="Seções">
-  <a href="#trilha" data-v="trilha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 000-6H9a3 3 0 010-6h6.5"/></svg><span>Trilha</span></a>
-  <a href="#jogar" data-v="jogar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20h8M9 16h6l1 4H8zM12 3v3M10.5 4.5h3M9 16c0-4-2-5-2-7a5 5 0 0110 0c0 2-2 3-2 7"/></svg><span>Jogar</span></a>
-  <a href="#treinar" data-v="treinar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h4a2 2 0 104 0h4v4a2 2 0 100 4v4H4z"/></svg><span>Treinar</span></a>
-  <a href="#eu" data-v="eu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Progresso</span></a>
+<nav class="nav" aria-label="Seções" data-t-aria="Seções">
+  <a href="#trilha" data-v="trilha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 000-6H9a3 3 0 010-6h6.5"/></svg><span data-t>Trilha</span></a>
+  <a href="#jogar" data-v="jogar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20h8M9 16h6l1 4H8zM12 3v3M10.5 4.5h3M9 16c0-4-2-5-2-7a5 5 0 0110 0c0 2-2 3-2 7"/></svg><span data-t>Jogar</span></a>
+  <a href="#treinar" data-v="treinar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h4a2 2 0 104 0h4v4a2 2 0 100 4v4H4z"/></svg><span data-t>Treinar</span></a>
+  <a href="#eu" data-v="eu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-t>Progresso</span></a>
 </nav>
 
 <script type="module" src="app.js"></script>

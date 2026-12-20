@@ -1,0 +1,880 @@
+[
+ {
+  "id": "o-que-e-mate",
+  "title": "What is checkmate?",
+  "steps": [
+   {
+    "text": "When a piece attacks the king, we call it check. The king can never stay under attack, so whoever is in check must fix it on the very same move. Here the white rook on e1 looks up the whole file to the black king on e8. There are only three ways out of a check. Let's look at each one.",
+    "fen": "4k3/8/8/8/8/8/8/4R1K1 b - - 0 1",
+    "task": null,
+    "arrows": [
+     [
+      "e1",
+      "e8"
+     ]
+    ],
+    "highlight": [
+     "e8"
+    ]
+   },
+   {
+    "text": "Way 1: run. The king steps to a square where nothing attacks it. The rook only attacks the e-file, so d8, f8, d7 and f7 are free. Notice that e7 doesn't work: it's still on the rook's line.",
+    "fen": "4k3/8/8/8/8/8/8/4R1K1 b - - 0 1",
+    "task": null,
+    "arrows": [
+     [
+      "e8",
+      "d7"
+     ],
+     [
+      "e8",
+      "f7"
+     ]
+    ],
+    "highlight": [
+     "d8",
+     "f8",
+     "d7",
+     "f7"
+    ]
+   },
+   {
+    "text": "Way 2: block. A piece from the same team steps in the way, like a shield. The black knight can jump to e7 or e5. The rook can't go through pieces, so the attack stops at the knight and the king is safe.",
+    "fen": "4k3/8/2n5/8/8/8/8/4R1K1 b - - 0 1",
+    "task": null,
+    "arrows": [
+     [
+      "c6",
+      "e7"
+     ],
+     [
+      "c6",
+      "e5"
+     ]
+    ],
+    "highlight": [
+     "e7",
+     "e5"
+    ]
+   },
+   {
+    "text": "Way 3: capture. If you can take the piece giving check, the problem is gone. The black rook on a1 slides along the rank to e1 and takes the white rook. No attacker, no check.",
+    "fen": "4k3/8/8/8/8/8/8/r3R1K1 b - - 0 1",
+    "task": null,
+    "arrows": [
+     [
+      "a1",
+      "e1"
+     ]
+    ],
+    "highlight": [
+     "e1"
+    ]
+   },
+   {
+    "text": "Now look carefully. The white rook on e8 gives check. Run? The black pawns cover f7, g7 and h7, and the rook also attacks f8 and h8. Block? There's no square between the rook and the king. Capture? No black piece reaches e8. None of the three ways works: that's checkmate, and the game is over.",
+    "fen": "4R1k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1",
+    "task": null,
+    "arrows": [
+     [
+      "e8",
+      "g8"
+     ]
+    ],
+    "highlight": [
+     "g8",
+     "f7",
+     "g7",
+     "h7"
+    ]
+   },
+   {
+    "text": "Your turn. The black king is in the corner, and your king on b6 already watches a7 and b7. Find the queen move that gives check and also covers the king's last free square.",
+    "fen": "k7/8/1K6/8/8/8/7Q/8 w - - 0 1",
+    "task": {
+     "solution": [
+      "h2h8"
+     ],
+     "anyMate": true,
+     "prompt": "White to play and mate in 1."
+    },
+    "arrows": [],
+    "highlight": [
+     "a8"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "mate-de-corredor",
+  "title": "Back-rank mate",
+  "steps": [
+   {
+    "text": "The black king castled and is hiding behind three pawns. That looks safe, but there's a danger: those same pawns block the king's way out. If an enemy rook or queen reaches the back rank, the king has nowhere to run. It's trapped on the back rank.",
+    "fen": "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1",
+    "task": null,
+    "arrows": [],
+    "highlight": [
+     "f7",
+     "g7",
+     "h7",
+     "g8"
+    ]
+   },
+   {
+    "text": "The rook on a1 has a clear path to a8. Find the mate.",
+    "fen": "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1",
+    "task": {
+     "solution": [
+      "a1a8"
+     ],
+     "anyMate": true,
+     "prompt": "White to play and mate in 1."
+    },
+    "arrows": [],
+    "highlight": []
+   },
+   {
+    "text": "See why it worked. The rook attacks the whole rank, so f8 and h8 are off limits. The squares in front are taken by Black's own pawns. And no black piece can block or take the rook. The pawns that protected the king became the walls of its prison.",
+    "fen": "R5k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1",
+    "task": null,
+    "arrows": [
+     [
+      "a8",
+      "g8"
+     ]
+    ],
+    "highlight": [
+     "f8",
+     "h8"
+    ]
+   },
+   {
+    "text": "How to defend? Open a little window. Here Black has already moved the h7 pawn to h6. Now, if the rook checks on a8, the king just steps out to h7. One calm pawn move, made before the danger, saves the king.",
+    "fen": "6k1/5pp1/7p/8/8/8/5PPP/R5K1 w - - 0 1",
+    "task": null,
+    "arrows": [
+     [
+      "a1",
+      "a8"
+     ],
+     [
+      "g8",
+      "h7"
+     ]
+    ],
+    "highlight": [
+     "h7"
+    ]
+   },
+   {
+    "text": "Another defense is to keep a piece guarding the back rank. The black rook on c8 looks after the squares on the 8th rank. If the white rook comes to a8, the black rook takes it. But careful: one guard alone can be beaten by two attackers.",
+    "fen": "2r3k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1",
+    "task": null,
+    "arrows": [
+     [
+      "c8",
+      "a8"
+     ]
+    ],
+    "highlight": [
+     "c8"
+    ]
+   },
+   {
+    "text": "Now White has two rooks on the e-file, and Black has only one guard. Think: what happens if you offer a rook and the black rook takes it? Who is left guarding the back rank?",
+    "fen": "2r3k1/5ppp/8/8/8/8/4RPPP/4R1K1 w - - 0 1",
+    "task": {
+     "solution": [
+      "e2e8",
+      "c8e8",
+      "e1e8"
+     ],
+     "anyMate": true,
+     "prompt": "White to play and mate in 2."
+    },
+    "arrows": [],
+    "highlight": []
+   }
+  ]
+ },
+ {
+  "id": "a-escada",
+  "title": "The rook ladder",
+  "steps": [
+   {
+    "text": "Two rooks can push the king to the edge all by themselves, without help from their king. One rook stays put, making a fence on a rank: the king can't cross it. The other rook gives check on the next rank and forces the king up. Here the rook on g5 is the fence on the 5th rank.",
+    "fen": "8/8/1k6/6R1/8/8/8/6KR w - - 0 1",
+    "task": null,
+    "arrows": [],
+    "highlight": [
+     "a5",
+     "b5",
+     "c5",
+     "d5",
+     "e5",
+     "f5",
+     "g5",
+     "h5"
+    ]
+   },
+   {
+    "text": "The h1 rook goes up to h6 with check. The king can't stay on the 6th rank and can't go down, because of the fence. All that's left is the 7th rank. Then the rooks swap jobs: the lower one gives the check, the upper one becomes the fence. That's why it looks like a ladder.",
+    "fen": "8/8/1k6/6R1/8/8/8/6KR w - - 0 1",
+    "task": null,
+    "arrows": [
+     [
+      "h1",
+      "h6"
+     ],
+     [
+      "g5",
+      "g7"
+     ],
+     [
+      "h6",
+      "h8"
+     ]
+    ],
+    "highlight": []
+   },
+   {
+    "text": "Climb the ladder to the top. Give one check at a time, always with the rook that's further behind.",
+    "fen": "8/8/1k6/6R1/8/8/8/6KR w - - 0 1",
+    "task": {
+     "solution": [
+      "h1h6",
+      "b6c7",
+      "g5g7",
+      "c7d8",
+      "h6h8"
+     ],
+     "anyMate": true,
+     "prompt": "White to play and mate in 3."
+    },
+    "arrows": [],
+    "highlight": []
+   },
+   {
+    "text": "Watch out when the king gets close to the rooks. Here, if the b3 rook goes to b5 to give check, the black king on c5 takes it, because nothing protects it. The fix is to take the rook far away, to the other side of the board, like h3. From there it checks on h5 without any danger.",
+    "fen": "8/8/8/2k5/R7/1R6/8/K7 w - - 0 1",
+    "task": null,
+    "arrows": [
+     [
+      "b3",
+      "h3"
+     ]
+    ],
+    "highlight": [
+     "b5"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "beijo-da-morte",
+  "title": "The kiss of death",
+  "steps": [
+   {
+    "text": "A queen right next to the enemy king is very strong. From e7 she attacks every square around the black king. The king could only escape by taking the queen, but it can't: the white king on e6 protects her, and a king can never move to an attacked square. That's checkmate.",
+    "fen": "4k3/4Q3/4K3/8/8/8/8/8 b - - 0 1",
+    "task": null,
+    "arrows": [],
+    "highlight": [
+     "e7",
+     "e6"
+    ]
+   },
+   {
+    "text": "Now compare. The queen is in the same place, but nobody protects her. The black king simply takes her. That's why the kiss of death needs two pieces: the queen, who touches the king, and a helper, who protects the queen.",
+    "fen": "4k3/4Q3/8/8/8/8/8/4K3 b - - 0 1",
+    "task": null,
+    "arrows": [
+     [
+      "e8",
+      "e7"
+     ]
+    ],
+    "highlight": []
+   },
+   {
+    "text": "In real games the helper is often a bishop. The queen on h5 and the bishop on d3 aim at the same square: h7. Notice that the black knight, which usually sits on f6 protecting h7, isn't there. When two pieces attack a square and only the king defends it, it's going to fall.",
+    "fen": "rnbq1rk1/ppp2ppp/4p3/3p3Q/3P4/3BP3/PPP2PPP/RN2K1NR w KQ - 0 1",
+    "task": null,
+    "arrows": [
+     [
+      "h5",
+      "h7"
+     ],
+     [
+      "d3",
+      "h7"
+     ]
+    ],
+    "highlight": [
+     "h7"
+    ]
+   },
+   {
+    "text": "Find the kiss of death.",
+    "fen": "rnbq1rk1/ppp2ppp/4p3/3p3Q/3P4/3BP3/PPP2PPP/RN2K1NR w KQ - 0 1",
+    "task": {
+     "solution": [
+      "h5h7"
+     ],
+     "anyMate": true,
+     "prompt": "White to play and mate in 1."
+    },
+    "arrows": [],
+    "highlight": []
+   },
+   {
+    "text": "Another kiss, this time on g7. Which white piece already aims at g7 from far away and can protect the queen when she gets there?",
+    "fen": "r4rk1/ppp2p1p/6pQ/8/8/8/PBP2PPP/4R1K1 w - - 0 1",
+    "task": {
+     "solution": [
+      "h6g7"
+     ],
+     "anyMate": true,
+     "prompt": "White to play and mate in 1."
+    },
+    "arrows": [],
+    "highlight": []
+   }
+  ]
+ },
+ {
+  "id": "dama-e-rei",
+  "title": "Queen and king against a lone king",
+  "steps": [
+   {
+    "text": "Queen and king against a lone king always wins, but it takes technique. The queen alone can't mate: the enemy king always finds a square to run to. The plan has two parts. First, the queen traps the king in a box that keeps getting smaller. Then your king comes to help deliver mate.",
+    "fen": "8/8/8/4k3/8/8/8/2Q1K3 w - - 0 1",
+    "task": null,
+    "arrows": [],
+    "highlight": [
+     "e5"
+    ]
+   },
+   {
+    "text": "The queen on d3 is a knight's jump away from the black king. She attacks the whole d-file and the whole 3rd rank. Those two lines are the walls of the box: the black king can't cross them, so it's stuck in the top right corner.",
+    "fen": "8/8/8/4k3/8/3Q4/8/4K3 b - - 0 1",
+    "task": null,
+    "arrows": [
+     [
+      "d3",
+      "d8"
+     ],
+     [
+      "d3",
+      "h3"
+     ]
+    ],
+    "highlight": [
+     "e5"
+    ]
+   },
+   {
+    "text": "The black king moved to f5. The queen follows like a shadow and goes to e3, again a knight's jump away. Now the wall is the e-file, and the box is one file smaller. Repeat: the king moves, the queen follows keeping the knight's jump. That way the box shrinks without giving check.",
+    "fen": "8/8/8/5k2/8/4Q3/8/4K3 b - - 0 1",
+    "task": null,
+    "arrows": [
+     [
+      "e3",
+      "e8"
+     ],
+     [
+      "e3",
+      "h3"
+     ]
+    ],
+    "highlight": [
+     "f5"
+    ]
+   },
+   {
+    "text": "Be very careful with stalemate. Here it's Black's move, the king isn't in check, but every square around it is attacked by the queen. The king can't move and Black has no other piece. That's not mate: it's a draw! When the box gets really small, stop squeezing.",
+    "fen": "7k/8/6Q1/8/8/8/8/4K3 b - - 0 1",
+    "task": null,
+    "arrows": [],
+    "highlight": [
+     "g8",
+     "g7",
+     "h7"
+    ]
+   },
+   {
+    "text": "This is the right box at the end. The queen on f6 lets the black king move only between g8 and h7. It has squares, so there's no stalemate. Now the queen stays still, and your king walks up close. After that, a queen check with the king helping gives mate.",
+    "fen": "6k1/8/5Q2/8/8/8/8/4K3 w - - 0 1",
+    "task": null,
+    "arrows": [
+     [
+      "e1",
+      "f2"
+     ]
+    ],
+    "highlight": [
+     "g8",
+     "h7"
+    ]
+   },
+   {
+    "text": "Your king has already reached f7 and watches g8 and g7. All that's left is to cover h7 and give check at the same time. Which queen square does both?",
+    "fen": "7k/5K2/8/Q7/8/8/8/8 w - - 0 1",
+    "task": {
+     "solution": [
+      "a5h5"
+     ],
+     "anyMate": true,
+     "prompt": "White to play and mate in 1."
+    },
+    "arrows": [],
+    "highlight": []
+   }
+  ]
+ },
+ {
+  "id": "mate-sufocado",
+  "title": "Smothered mate",
+  "steps": [
+   {
+    "text": "This is a different kind of mate. The black king is surrounded by its own pieces: the rook on g8 and the pawns on g7 and h7. The white knight on f7 gives check. A knight jumps, so there's no square in between to block. The king has nowhere to go and nothing can reach the knight. The king was smothered by its friends.",
+    "fen": "6rk/5Npp/8/8/8/8/8/6K1 b - - 0 1",
+    "task": null,
+    "arrows": [
+     [
+      "f7",
+      "h8"
+     ]
+    ],
+    "highlight": [
+     "g8",
+     "g7",
+     "h7"
+    ]
+   },
+   {
+    "text": "The knight is on g5. Which jump attacks the black king?",
+    "fen": "6rk/6pp/8/6N1/8/8/6PP/6K1 w - - 0 1",
+    "task": {
+     "solution": [
+      "g5f7"
+     ],
+     "anyMate": true,
+     "prompt": "White to play and mate in 1."
+    },
+    "arrows": [],
+    "highlight": []
+   },
+   {
+    "text": "Sometimes g8 is still empty and the king can breathe. So strong players use a trick: they offer the queen on g8! The queen gives check, the king can't take her because the knight protects g8, and the black rook has to take. Done: the rook itself has plugged the last exit.",
+    "fen": "5r1k/6pp/7N/8/2Q5/8/6PP/6K1 w - - 0 1",
+    "task": null,
+    "arrows": [
+     [
+      "c4",
+      "g8"
+     ],
+     [
+      "h6",
+      "g8"
+     ]
+    ],
+    "highlight": [
+     "g8"
+    ]
+   },
+   {
+    "text": "Do the trick: give up the queen so the rook closes the exit, then mate with the knight.",
+    "fen": "5r1k/6pp/7N/8/2Q5/8/6PP/6K1 w - - 0 1",
+    "task": {
+     "solution": [
+      "c4g8",
+      "f8g8",
+      "h6f7"
+     ],
+     "anyMate": true,
+     "prompt": "White to play and mate in 2."
+    },
+    "arrows": [],
+    "highlight": []
+   },
+   {
+    "text": "Why is the knight so dangerous here? It's the only piece that jumps over the others. Against a king squeezed into the corner, no shield works. To defend, always leave a free square near your king.",
+    "fen": "6rk/5Npp/8/8/8/8/8/6K1 b - - 0 1",
+    "task": null,
+    "arrows": [],
+    "highlight": [
+     "f7"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "como-procurar-mate",
+  "title": "How to look for mate",
+  "steps": [
+   {
+    "text": "Master Tortoise has a secret: he never moves without checking his list. First, all the checks. Then, all the captures. Last, the threats. Checks come first because the opponent has to answer, so you know exactly what they can do. Try one check at a time, even the ones that look silly.",
+    "fen": "3r2k1/5ppp/8/8/8/8/3R1PPP/3R2K1 w - - 0 1",
+    "task": null,
+    "arrows": [
+     [
+      "d2",
+      "d8"
+     ]
+    ],
+    "highlight": []
+   },
+   {
+    "text": "Start with the list. Is there a capture that also gives check? After taking, see if the black king has any free square.",
+    "fen": "3r2k1/5ppp/8/8/8/8/3R1PPP/3R2K1 w - - 0 1",
+    "task": {
+     "solution": [
+      "d2d8"
+     ],
+     "anyMate": true,
+     "prompt": "White to play and mate in 1."
+    },
+    "arrows": [],
+    "highlight": []
+   },
+   {
+    "text": "A position from a real game. Count White's checks and see which one leaves the black king no way out.",
+    "fen": "7Q/R7/4ppk1/2Np1p2/3P4/7P/2P2rBP/7K w - - 8 43",
+    "task": {
+     "solution": [
+      "a7g7"
+     ],
+     "anyMate": true,
+     "prompt": "White to play and mate in 1."
+    },
+    "arrows": [],
+    "highlight": []
+   },
+   {
+    "text": "Now in two moves. Try the checks one by one and see which one leaves the black king a single reply that already sets up the mate.",
+    "fen": "5r1b/7B/3p1kP1/R7/2PN2P1/1P2B3/3K1P2/8 w - - 0 46",
+    "task": {
+     "solution": [
+      "e3g5",
+      "f6g7",
+      "d4e6"
+     ],
+     "anyMate": true,
+     "prompt": "White to play and mate in 2."
+    },
+    "arrows": [],
+    "highlight": []
+   },
+   {
+    "text": "Final challenge, in three moves. You play Black. Follow the list: checks first, and see how each check forces the white king where you want it.",
+    "fen": "6k1/5p2/2R1p1pp/6N1/8/r3q3/4B1PP/1r2QK2 b - - 1 35",
+    "task": {
+     "solution": [
+      "b1e1",
+      "f1e1",
+      "a3a1",
+      "c6c1",
+      "a1c1"
+     ],
+     "anyMate": true,
+     "prompt": "Black to play and mate in 3."
+    },
+    "arrows": [],
+    "highlight": []
+   }
+  ]
+ },
+ {
+  "id": "mate-do-pastor",
+  "title": "Watch out for Scholar's Mate",
+  "steps": [
+   {
+    "text": "Scholar's Mate is the most famous trap at the start of the game. White brings the queen out early to h5 and the bishop to c4. Both pieces aim at the same square: f7. At the start, f7 is defended only by the black king. A square attacked twice and defended once is in danger.",
+    "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+    "task": null,
+    "arrows": [
+     [
+      "h5",
+      "f7"
+     ],
+     [
+      "c4",
+      "f7"
+     ]
+    ],
+    "highlight": [
+     "f7"
+    ]
+   },
+   {
+    "text": "Black didn't see the threat and played the knight to f6, attacking the queen. But attacking the queen doesn't solve anything. Punish that mistake.",
+    "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+    "task": {
+     "solution": [
+      "h5f7"
+     ],
+     "anyMate": true,
+     "prompt": "White to play and mate in 1."
+    },
+    "arrows": [],
+    "highlight": []
+   },
+   {
+    "text": "Why is it mate? The queen on f7 gives check and is protected by the bishop, so the king can't take her. The squares d7, e7 and f8 are attacked or occupied. Black's own pieces, like the bishop and the queen, block the exits.",
+    "fen": "r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4",
+    "task": null,
+    "arrows": [
+     [
+      "c4",
+      "f7"
+     ]
+    ],
+    "highlight": [
+     "e8"
+    ]
+   },
+   {
+    "text": "How to defend? Before you move, ask: what is my opponent threatening? Here the answer is the queen taking on f7. A good move is the black queen to e7: she protects f7 and also the e5 pawn. Another idea is g6, which chases the white queen away with a simple pawn.",
+    "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+    "task": null,
+    "arrows": [
+     [
+      "d8",
+      "e7"
+     ],
+     [
+      "g7",
+      "g6"
+     ]
+    ],
+    "highlight": [
+     "f7"
+    ]
+   },
+   {
+    "text": "After g6, the white queen runs to f3 and aims at f7 again. Now the knight comes to f6: it stands between the queen and f7, like a shield. Notice that Black developed pieces while White wasted time moving the queen.",
+    "fen": "r1bqkb1r/pppp1p1p/2n2np1/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 2 5",
+    "task": null,
+    "arrows": [
+     [
+      "f3",
+      "f7"
+     ]
+    ],
+    "highlight": [
+     "f6"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "principios-de-abertura",
+  "title": "Opening principles",
+  "steps": [
+   {
+    "text": "At the start of the game, the four middle squares are worth gold: d4, e4, d5 and e5. A piece in the center reaches both sides of the board, while a piece in the corner reaches very little. That's why the most common first move is pushing a center pawn, like e4.",
+    "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+    "task": null,
+    "arrows": [],
+    "highlight": [
+     "d4",
+     "e4",
+     "d5",
+     "e5"
+    ]
+   },
+   {
+    "text": "Next, bring the knights and bishops off the back rank. A piece sitting at home doesn't help at all. Here both sides have already put a knight and a bishop aiming at the center. A good rule: move each piece once before moving the same piece again.",
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+    "task": null,
+    "arrows": [
+     [
+      "f3",
+      "e5"
+     ],
+     [
+      "c6",
+      "d4"
+     ],
+     [
+      "c4",
+      "f7"
+     ],
+     [
+      "c5",
+      "f2"
+     ]
+    ],
+    "highlight": []
+   },
+   {
+    "text": "Castle early. Castling does two good things in one move: it hides the king behind the pawns, away from the center where the fights happen, and it brings the rook into the game. Here White has already castled kingside.",
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 5 4",
+    "task": null,
+    "arrows": [
+     [
+      "e1",
+      "g1"
+     ],
+     [
+      "h1",
+      "f1"
+     ]
+    ],
+    "highlight": [
+     "g1",
+     "f1"
+    ]
+   },
+   {
+    "text": "Don't bring the queen out too early. Black took on d5 with the queen, and the white knight went to c3 attacking her. The queen is too valuable to stay in the middle, so she has to run. While she runs, White develops another piece. Every escape is a lost move.",
+    "fen": "rnb1kbnr/ppp1pppp/8/3q4/8/2N5/PPPP1PPP/R1BQKBNR b KQkq - 1 3",
+    "task": null,
+    "arrows": [
+     [
+      "c3",
+      "d5"
+     ]
+    ],
+    "highlight": [
+     "d5"
+    ]
+   },
+   {
+    "text": "Now see what happens when someone cares more about winning material than about developing. White gave up the queen on purpose. Black took it and didn't check the list of checks. White's knights and bishop are all in play, and Black's pieces are still asleep at home.",
+    "fen": "rn1qkbnr/ppp2p1p/3p2p1/4N3/2B1P3/2N5/PPPP1PPP/R1BbK2R w KQkq - 0 6",
+    "task": null,
+    "arrows": [
+     [
+      "c4",
+      "f7"
+     ],
+     [
+      "c3",
+      "d5"
+     ]
+    ],
+    "highlight": [
+     "f7",
+     "d5"
+    ]
+   },
+   {
+    "text": "Show the power of developed pieces. Start with a check the black king can't ignore.",
+    "fen": "rn1qkbnr/ppp2p1p/3p2p1/4N3/2B1P3/2N5/PPPP1PPP/R1BbK2R w KQkq - 0 6",
+    "task": {
+     "solution": [
+      "c4f7",
+      "e8e7",
+      "c3d5"
+     ],
+     "anyMate": true,
+     "prompt": "White to play and mate in 2."
+    },
+    "arrows": [],
+    "highlight": []
+   }
+  ]
+ },
+ {
+  "id": "pecas-penduradas",
+  "title": "Hanging pieces",
+  "steps": [
+   {
+    "text": "A hanging piece is a piece that's attacked and that nothing protects. It can be taken for free. To avoid losing pieces, Master Tortoise asks two questions before every move. First: what is my opponent threatening? Second: is my piece protected? Here the white knight just went to f3. What is it threatening?",
+    "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+    "task": null,
+    "arrows": [
+     [
+      "f3",
+      "e5"
+     ]
+    ],
+    "highlight": [
+     "e5"
+    ]
+   },
+   {
+    "text": "The knight was threatening to take the e5 pawn, which was alone. Black answered with the knight to c6, and now the pawn is protected. If the white knight takes on e5, the black knight takes back. Trading a knight for a pawn is a bad deal.",
+    "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+    "task": null,
+    "arrows": [
+     [
+      "c6",
+      "e5"
+     ]
+    ],
+    "highlight": [
+     "e5"
+    ]
+   },
+   {
+    "text": "Now a trap. Black left the e5 pawn undefended, and White happily took it with the knight. But White forgot the first question. The black queen came to g5 and attacks two things at once: the knight on e5 and the pawn on g2.",
+    "fen": "r1b1kbnr/pppp1ppp/8/4N1q1/2BnP3/8/PPPP1PPP/RNBQK2R w KQkq - 1 5",
+    "task": null,
+    "arrows": [
+     [
+      "g5",
+      "e5"
+     ],
+     [
+      "g5",
+      "g2"
+     ]
+    ],
+    "highlight": [
+     "e5",
+     "g2"
+    ]
+   },
+   {
+    "text": "White stayed greedy and took on f7 with the knight. The black queen took g2, the rook ran to f1, and the queen took another pawn on e4 with check. White blocked with the bishop on e2. Look at the white king: it's surrounded by its own pieces, and the black knight on d4 is very close.",
+    "fen": "r1b1kbnr/pppp1Npp/8/8/3nq3/8/PPPPBP1P/RNBQKR2 b Qkq - 1 7",
+    "task": null,
+    "arrows": [
+     [
+      "e4",
+      "e2"
+     ]
+    ],
+    "highlight": [
+     "e1",
+     "d4"
+    ]
+   },
+   {
+    "text": "You play Black. The white king has no free square: d1, d2, e2, f1 and f2 are all taken by White's own pieces. Which knight jump gives check on a square where nothing can take it?",
+    "fen": "r1b1kbnr/pppp1Npp/8/8/3nq3/8/PPPPBP1P/RNBQKR2 b Qkq - 1 7",
+    "task": {
+     "solution": [
+      "d4f3"
+     ],
+     "anyMate": true,
+     "prompt": "Black to play and mate in 1."
+    },
+    "arrows": [],
+    "highlight": []
+   },
+   {
+    "text": "It all started with a pawn that looked free. White took it without asking the two questions and lost the game. Before every move, ask: what is my opponent threatening? Is my piece protected? Count how many pieces attack a square and how many defend it.",
+    "fen": "r1b1kbnr/pppp1ppp/8/4N1q1/2BnP3/8/PPPP1PPP/RNBQK2R w KQkq - 1 5",
+    "task": null,
+    "arrows": [
+     [
+      "g5",
+      "e5"
+     ],
+     [
+      "g5",
+      "g2"
+     ]
+    ],
+    "highlight": [
+     "e5"
+    ]
+   }
+  ]
+ }
+]
